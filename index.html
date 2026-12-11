@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Zero-Noise Vibe Engineering (ZNVE) v2.6.0: metodología abierta para programar con IA sin dependencias parásitas, sin logs de relleno y sin deuda técnica. Open methodology for AI-assisted development without parasitic dependencies, noise or technical debt.">
+  <meta name="description" content="Zero-Noise Vibe Engineering (ZNVE) v3.0.0: metodología abierta para programar con IA sin dependencias parásitas, sin logs de relleno y sin deuda técnica. Open methodology for AI-assisted development without parasitic dependencies, noise or technical debt.">
   <title>Zero-Noise Vibe Engineering (ZNVE) | Programmer-Grounded Spec Engineering</title>
   <link rel="alternate" hreflang="es" href="https://jeffryc6.github.io/znve-spec/?lang=es">
   <link rel="alternate" hreflang="en" href="https://jeffryc6.github.io/znve-spec/?lang=en">
@@ -372,7 +372,7 @@
   </style>
 </head>
 <body>
-<aside style="padding:1rem;text-align:center" aria-label="Version status">ZNVE 2.6.0 · Programmer-Grounded Spec Engineering · Specs, evidence, checkpoints and one shared MCP. Local release: no universal drift or token-saving claims. <a href="protocols/SPEC_DRIVEN.md">2.6 workflow</a></aside>
+<aside style="padding:1rem;text-align:center" aria-label="Version status">ZNVE 3.0.0 · Spec-Driven Agent Engineering · Verification out of the agent's reach: operator holdout, interface checks, frozen tests and one shared MCP. No universal drift or token-saving claims. <a href="releases/3.0.0/README.md">3.0.0 release notes</a></aside>
   <canvas id="node-canvas" aria-hidden="true"></canvas>
 
   <nav class="top" aria-label="Secciones / Sections">
@@ -407,10 +407,10 @@
         <p class="lead" data-l="es">ZNVE es una metodología abierta que convierte a tu asistente de IA (Claude, Gemini, Copilot, Cursor, DeepSeek, Ollama, OpenRouter, Antigravity o Grok) en un ejecutor disciplinado. Primero se diseña un <strong>contrato</strong>; después la IA escribe solo el código necesario, sin dependencias parásitas, sin logs de relleno y sin errores silenciados.</p>
         <p class="lead" data-l="en" lang="en">ZNVE is an open methodology that turns your AI assistant (Claude, Gemini, Copilot, Cursor, DeepSeek, Ollama, OpenRouter, Antigravity or Grok) into a disciplined executor. First you design a <strong>contract</strong>; then the AI writes only the code that is needed, with no parasitic dependencies, no filler logs and no swallowed errors.</p>
         <div class="badges">
-          <span class="badge"><span data-l="es">Norma v2.6.0</span><span data-l="en" lang="en">Standard v2.6.0</span></span>
+          <span class="badge"><span data-l="es">Norma v3.0.0</span><span data-l="en" lang="en">Standard v3.0.0</span></span>
           <span class="badge"><span data-l="es">14 comandos /znve-*</span><span data-l="en" lang="en">14 /znve-* commands</span></span>
           <span class="badge"><span data-l="es">8 asistentes sincronizados</span><span data-l="en" lang="en">8 assistants in sync</span></span>
-          <span class="badge"><span data-l="es">Servidor MCP · 7 herramientas</span><span data-l="en" lang="en">MCP server · 7 tools</span></span>
+          <span class="badge"><span data-l="es">MCP · 7 herramientas y 14 prompts</span><span data-l="en" lang="en">MCP · 7 tools and 14 prompts</span></span>
           <span class="badge">CC BY 4.0 &amp; MIT</span>
         </div>
         <div class="cta">
@@ -804,6 +804,32 @@ def test_golden_master():  # ✓ must pass 100% against the intact code
           <p data-l="en" lang="en"><code>/znve-contract --delta</code> compares <code>contracts/</code> with <code>src/</code> and splits changes into <b>Bucket A</b> (what the current stage needs now) and <b>Bucket B</b> (ideas deferred to the backlog). Existing contracts are extended, never altered.</p>
         </div>
       </div>
+      <h3 data-l="es">Verificación que el agente no controla</h3>
+      <h3 data-l="en" lang="en">Verification the agent does not control</h3>
+      <p class="muted" data-l="es">Si el agente escribe los tests que lo aprueban, sus checks pueden estar en verde mientras el producto falla. En ZNVE 3.0 lo que juzga el trabajo lo escribe el operador o lo ejecuta el motor:</p>
+      <p class="muted" data-l="en" lang="en">If the agent writes the tests that approve it, its checks can be green while the product fails. In ZNVE 3.0 whatever judges the work is written by the operator or run by the engine:</p>
+      <div class="grid">
+        <div class="card">
+          <h3 data-l="es">🔒 Holdout del operador</h3><h3 data-l="en" lang="en">🔒 Operator holdout</h3>
+          <p data-l="es">Tests de aceptación fuera del workspace que el agente no puede leer. Obligatorios con impacto medio o alto.</p>
+          <p data-l="en" lang="en">Acceptance tests outside the workspace that the agent cannot read. Required at medium or high impact.</p>
+        </div>
+        <div class="card">
+          <h3 data-l="es">🖥️ Interfaz real</h3><h3 data-l="en" lang="en">🖥️ Real interface</h3>
+          <p data-l="es">El motor lanza la CLI como proceso real desde <code>run.json</code> contra ejemplos del operador fijados por hash: canal de salida, códigos de salida y formato.</p>
+          <p data-l="en" lang="en">The engine launches the CLI as a real process from <code>run.json</code> against operator examples pinned by hash: output channel, exit codes and format.</p>
+        </div>
+        <div class="card">
+          <h3 data-l="es">🧊 Tests congelados</h3><h3 data-l="en" lang="en">🧊 Frozen tests</h3>
+          <p data-l="es"><code>freeze_tests</code> fija los tests antes del código. Relajar una aserción tras verla fallar bloquea el gate salvo un cambio justificado y reaprobado.</p>
+          <p data-l="en" lang="en"><code>freeze_tests</code> pins the tests before the code. Relaxing an assertion after seeing it fail blocks the gate unless the change is justified and re-approved.</p>
+        </div>
+        <div class="card">
+          <h3 data-l="es">📋 Gate que explica</h3><h3 data-l="en" lang="en">📋 A gate that explains</h3>
+          <p data-l="es"><code>reasons</code> lista todas las causas de un rechazo y <code>requirements_status</code> separa lo aceptado de lo que solo pasa los checks del agente.</p>
+          <p data-l="en" lang="en"><code>reasons</code> lists every cause of a rejection and <code>requirements_status</code> separates what is accepted from what only passes the agent's own checks.</p>
+        </div>
+      </div>
       <h3 data-l="es">Stack recomendado con <code>--platform</code></h3>
       <h3 data-l="en" lang="en">Recommended stack with <code>--platform</code></h3>
       <div class="grid tight">
@@ -821,8 +847,8 @@ def test_golden_master():  # ✓ must pass 100% against the intact code
       <h2 data-l="en" lang="en">The 6 Operating Modes</h2>
       <p class="lead" data-l="es">Antes de cada tarea se declara el modo. Cada uno tiene su secuencia de comandos, pensada para una situación real del ciclo de vida del software.</p>
       <p class="lead" data-l="en" lang="en">The mode is declared before every task. Each one has its own command sequence, designed for a real situation in the software lifecycle.</p>
-      <p class="muted" data-l="es">Desde 2.5, los seis modos comparten un flujo transversal cuando el trabajo requiere una spec verificable: <code>/znve-spec</code> diseña comportamiento, interfaces, límites, efectos, supuestos y criterios; <code>/znve-verify</code> ejecuta checks autorizados y evalúa el gate; <code>/znve-checkpoint</code> guarda pendientes y evidencia; <code>/znve-resume</code> contrasta hashes antes de continuar.</p>
-      <p class="muted" data-l="en" lang="en">Since 2.5, all six modes share a cross-cutting flow when work needs a verifiable spec: <code>/znve-spec</code> designs behavior, interfaces, limits, effects, assumptions and criteria; <code>/znve-verify</code> runs authorized checks and evaluates the gate; <code>/znve-checkpoint</code> stores pending work and evidence; <code>/znve-resume</code> compares hashes before continuing.</p>
+      <p class="muted" data-l="es">Los seis modos comparten un flujo transversal cuando el trabajo requiere una spec verificable: <code>/znve-spec</code> diseña comportamiento, interfaces, límites, efectos, supuestos y criterios; <code>/znve-verify</code> ejecuta checks autorizados y evalúa el gate; <code>/znve-checkpoint</code> guarda pendientes y evidencia; <code>/znve-resume</code> contrasta hashes antes de continuar.</p>
+      <p class="muted" data-l="en" lang="en">All six modes share a cross-cutting flow when work needs a verifiable spec: <code>/znve-spec</code> designs behavior, interfaces, limits, effects, assumptions and criteria; <code>/znve-verify</code> runs authorized checks and evaluates the gate; <code>/znve-checkpoint</code> stores pending work and evidence; <code>/znve-resume</code> compares hashes before continuing.</p>
       <div class="grid modes">
         <div class="card"><h3>🟢 1 · Greenfield</h3><p data-l="es">Proyecto nuevo, día 0.</p><p data-l="en" lang="en">New project, day 0.</p><p><code>/znve-contract</code> → <code>/znve-execute</code></p></div>
         <div class="card"><h3>🔵 2 · In-Flight</h3><p data-l="es">Nuevas capacidades en un sistema activo.</p><p data-l="en" lang="en">New features in a live system.</p><p><code>/znve-contract --delta</code> → <code>/znve-execute</code></p></div>
@@ -984,15 +1010,27 @@ def test_golden_master():  # ✓ must pass 100% against the intact code
       </div>
 
       <div role="tabpanel" id="ipanel-code" aria-labelledby="itab-code" hidden>
+        <p data-l="es"><b>Plugin (recomendado):</b> instala la skill <code>znve</code> y los 14 comandos <code>/znve-*</code>, cada uno con su descripción en el menú <code>/</code>.</p>
+        <p data-l="en" lang="en"><b>Plugin (recommended):</b> installs the <code>znve</code> skill and the 14 <code>/znve-*</code> commands, each with its description in the <code>/</code> menu.</p>
+        <div class="code-wrap terminal"><div class="bar"><i></i><i></i><i></i><span>Claude Code</span></div>
+<pre id="cmd-code-plugin"><code data-lang="sh">/plugin install znve --marketplace jeffryc6/znve-spec</code></pre><button class="copy" data-copy="cmd-code-plugin"></button></div>
+        <p class="muted" data-l="es">Escribe <code>/znve</code> y elige: <code>/znve-spec</code>, <code>/znve-verify</code>, <code>/znve-audit</code>, <code>/znve-hotfix</code>… Cada comando lleva la directiva completa, su formato de salida y las herramientas MCP que debe usar.</p>
+        <p class="muted" data-l="en" lang="en">Type <code>/znve</code> and pick one: <code>/znve-spec</code>, <code>/znve-verify</code>, <code>/znve-audit</code>, <code>/znve-hotfix</code>… Each command carries its full directive, output format and the MCP tools it should use.</p>
+        <p data-l="es"><b>Sin plugin:</b> copia los comandos y la skill.</p>
+        <p data-l="en" lang="en"><b>Without the plugin:</b> copy the commands and the skill.</p>
         <div class="code-wrap terminal"><div class="bar"><i></i><i></i><i></i><span>macOS / Linux</span></div>
 <pre id="cmd-code-unix"><code data-lang="sh">git clone https://github.com/jeffryc6/znve-spec.git
+mkdir -p ~/.claude/commands ~/.claude/skills
+cp znve-spec/integrations/claude/commands/*.md ~/.claude/commands/
 cp -r znve-spec/integrations/claude/skills/znve ~/.claude/skills/</code></pre><button class="copy" data-copy="cmd-code-unix"></button></div>
         <p></p>
         <div class="code-wrap terminal"><div class="bar"><i></i><i></i><i></i><span>Windows (PowerShell)</span></div>
 <pre id="cmd-code-win"><code data-lang="sh">git clone https://github.com/jeffryc6/znve-spec.git
+New-Item -ItemType Directory -Force $HOME\.claude\commands, $HOME\.claude\skills | Out-Null
+Copy-Item znve-spec\integrations\claude\commands\*.md $HOME\.claude\commands\
 Copy-Item -Recurse znve-spec\integrations\claude\skills\znve $HOME\.claude\skills\znve</code></pre><button class="copy" data-copy="cmd-code-win"></button></div>
-        <p class="muted" data-l="es">La skill aparece en el menú <code>/</code> como <code>/znve</code>. Para un solo proyecto, cópiala en <code>.claude/skills/</code> dentro del proyecto.</p>
-        <p class="muted" data-l="en" lang="en">The skill shows up in the <code>/</code> menu as <code>/znve</code>. For a single project, copy it into <code>.claude/skills/</code> inside that project.</p>
+        <p class="muted" data-l="es">Para un solo proyecto, usa <code>.claude/commands/</code> y <code>.claude/skills/</code> dentro del proyecto. Con el motor MCP registrado (<code>claude mcp add znve -- node &lt;ruta&gt;/integrations/mcp-server/dist/znve-mcp-server.js</code>), los mismos comandos aparecen también como <code>/mcp__znve__audit</code>, <code>/mcp__znve__verify</code>…</p>
+        <p class="muted" data-l="en" lang="en">For a single project, use <code>.claude/commands/</code> and <code>.claude/skills/</code> inside it. With the MCP engine registered (<code>claude mcp add znve -- node &lt;path&gt;/integrations/mcp-server/dist/znve-mcp-server.js</code>), the same commands also show up as <code>/mcp__znve__audit</code>, <code>/mcp__znve__verify</code>…</p>
       </div>
 
       <div role="tabpanel" id="ipanel-gemini" aria-labelledby="itab-gemini" hidden>
@@ -1105,8 +1143,7 @@ node install-antigravity.mjs --workspace "/ruta/a/tu-proyecto"</code></pre><butt
 │   ├── claude/ gemini/ cursor/
 │   ├── deepseek/ ollama/ openrouter/
 │   ├── antigravity/       skill e instaladores
-│   └── mcp-server/        servidor MCP (7 herramientas)
-├── field-tests/           pruebas de campo archivadas
+│   └── mcp-server/        servidor MCP (7 herramientas, 14 prompts)
 ├── znve-auto/              fuente única + builder + tests
 └── index.html              esta página</pre>
 <pre data-l="en" lang="en">znve-spec/
@@ -1121,8 +1158,7 @@ node install-antigravity.mjs --workspace "/ruta/a/tu-proyecto"</code></pre><butt
 │   ├── claude/ gemini/ cursor/
 │   ├── deepseek/ ollama/ openrouter/
 │   ├── antigravity/       skill and installers
-│   └── mcp-server/        MCP server (7 tools)
-├── field-tests/           archived field tests
+│   └── mcp-server/        MCP server (7 tools, 14 prompts)
 ├── znve-auto/              single source + builder + tests
 └── index.html              this page</pre>
         </div>
@@ -1189,6 +1225,18 @@ git push                         # CI + GitHub Pages</code></pre><button class="
           <h3 data-l="es">v2.6.0: pensamiento programador proporcional</h3><h3 data-l="en" lang="en">v2.6.0: proportional programmer thinking</h3>
           <p data-l="es">La spec puede expresar intención humana, resultados observables, invariantes, decisiones, riesgo, estados, efectos y reversibilidad. Nada de eso es obligatorio para un cambio local; en riesgo alto, el gate exige relaciones verificables con checks reales y evidencia suficiente.</p>
           <p data-l="en" lang="en">The spec can express human intent, observable outcomes, invariants, decisions, risk, states, effects and reversibility. None of this is required for a local change; at high risk, the gate requires verifiable links to real checks and sufficient evidence.</p></li>
+        <li><time>2026-12-08</time>
+          <h3 data-l="es">v2.7.0 Beta (no publicada): verificación con dientes</h3><h3 data-l="en" lang="en">v2.7.0 Beta (unreleased): verification with teeth</h3>
+          <p data-l="es">El mismo encargo sin ZNVE, con 2.6 y con el borrador 2.7 mostró que el gate aceptaba un producto con defectos graves cuando el agente escribía sus propios tests. Llegan el holdout del operador, la cobertura obligatoria de requisitos, los checks <code>static</code> y la firma de fallos repetidos.</p>
+          <p data-l="en" lang="en">The same task without ZNVE, with 2.6 and with the 2.7 draft showed the gate accepting a product with serious defects when the agent wrote its own tests. Operator holdout, mandatory requirement coverage, <code>static</code> checks and repeated-failure signatures arrive.</p></li>
+        <li><time>2026-12-09</time>
+          <h3 data-l="es">v2.7.0 Alpha (no publicada): fuera del alcance del agente</h3><h3 data-l="en" lang="en">v2.7.0 Alpha (unreleased): out of the agent's reach</h3>
+          <p data-l="es">Una prueba preregistrada en Python y Go terminó con el gate del operador en 15/20 y 12/20: errores por stderr, códigos de salida enmascarados y un test relajado tras verlo fallar. Respuesta: check de interfaz contra ejemplos del operador, tests congelados, <code>reasons</code> y <code>requirements_status</code>.</p>
+          <p data-l="en" lang="en">A preregistered test in Python and Go ended with the operator gate at 15/20 and 12/20: errors on stderr, masked exit codes and a test relaxed after seeing it fail. Answer: interface checks against operator examples, frozen tests, <code>reasons</code> and <code>requirements_status</code>.</p></li>
+        <li><time>2026-12-11</time>
+          <h3 data-l="es">v3.0.0: menos mecanismos, más verificación</h3><h3 data-l="en" lang="en">v3.0.0: fewer mechanisms, more verification</h3>
+          <p data-l="es">Versión mayor que consolida 2.7 y retira lo que no aportaba valor medido: la mutación no cambió ninguna decisión del gate y ocupaba hasta el 95&nbsp;% del tiempo de verificación; <code>stall_detect</code> dependía del relato del modelo. <code>run.json</code> queda fijado por hash y el repositorio contiene solo el producto. <a data-doc href="https://github.com/jeffryc6/znve-spec/blob/main/releases/3.0.0/README.md">Notas</a> · <a data-doc href="https://github.com/jeffryc6/znve-spec/blob/main/releases/3.0.0/VALIDATION.md">evidencia</a>.</p>
+          <p data-l="en" lang="en">A major release that consolidates 2.7 and removes what had no measured value: mutation testing never changed a gate decision and took up to 95% of verification time; <code>stall_detect</code> relied on the model's own account. <code>run.json</code> is pinned by hash and the repository holds only the product. <a data-doc href="https://github.com/jeffryc6/znve-spec/blob/main/releases/3.0.0/README.md">Notes</a> · <a data-doc href="https://github.com/jeffryc6/znve-spec/blob/main/releases/3.0.0/VALIDATION.md">evidence</a>.</p></li>
       </ol>
     </section>
 

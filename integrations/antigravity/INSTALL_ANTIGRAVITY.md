@@ -1,4 +1,4 @@
-# ZNVE v2.6.0 en Gemini / Antigravity
+# ZNVE v3.0.0 en Gemini / Antigravity
 
 <!-- Archivo generado por znve-auto/builder.py desde znve-auto/master_spec.json. No lo edites a mano. -->
 
@@ -31,7 +31,7 @@ El instalador registra `znve-engine` y hace un handshake real; no certifica el S
 
 `../mcp-server/antigravity_sdk_example.py` conecta al mismo MCP con política de solo lectura. Sin ejecución contra el SDK real: **NO INTEGRADO con ese SDK**.
 
-## Uso 2.5
+## Uso del flujo spec
 
 `znve spec` diseña; `znve verify` usa runner/gate. `znve checkpoint` / `znve resume` conservan pendientes y vigencia. Preflight identifica recursos ausentes antes de repetir búsquedas. Un walkthrough escrito por el modelo no es evidencia ejecutada.
 

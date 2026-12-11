@@ -1,12 +1,128 @@
 # Changelog
 
-Historial de cambios de Zero-Noise Vibe Engineering por versión, con notas de migración. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/) (ver `SPECIFICATION.md` §10).
+Historial de cambios de Zero-Noise Vibe Engineering por versión, con notas de migración. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/) (ver `SPECIFICATION.md` §9).
 
-## [Sin publicar]
+## [3.0.0] — 2026-12-11
+
+> Versión mayor: consolida 2.7.0 Beta y 2.7.0 Alpha (no publicadas) y retira lo que no aportaba valor medido. Notas, migración y límites en [releases/3.0.0/README.md](releases/3.0.0/README.md); evidencia en [releases/3.0.0/VALIDATION.md](releases/3.0.0/VALIDATION.md). MCP 3.0.0.
+
+### Añadido
+- **Comandos `/znve-*` en el menú de Claude Code.** El plugin `integrations/claude/` (`.claude-plugin/plugin.json`) instala la skill `znve` y un comando por cada uno de los 14 comandos (`integrations/claude/commands/znve-*.md`), con descripción y pista de argumentos en el menú de `/`. El marketplace `.claude-plugin/marketplace.json` permite `/plugin install znve --marketplace jeffryc6/znve-spec`. Antes solo existía la skill `/znve`; los comandos por separado había que escribirlos a mano en cada proyecto. Sin plugin: copia `commands/` a `~/.claude/commands/`.
+- **Prompts MCP**: el servidor expone un prompt por comando (`prompts/list`, `prompts/get`), con la directiva completa y la petición del usuario como argumento `peticion`. En Claude Code aparecen como `/mcp__znve__<comando>`.
+- **Títulos de las herramientas MCP** (`title`): «Lectura forense (solo lectura)», «Flujo spec: validar, verificar, gate y continuidad», etc., para que el cliente muestre nombres legibles.
+- **`commands[].mcp_es`** en `master_spec.json`: qué herramientas MCP usa cada comando. Comandos, prompts y skills salen de la misma fuente; `test_sync.py` comprueba el plugin, el marketplace, los 14 comandos y los prompts del servidor.
+- La descripción de las skills nombra los 14 comandos (antes omitía `spec`, `verify`, `checkpoint` y `resume`).
+
+### Eliminado
+- **`stall_detect`**, obsoleta desde 2.7.0 Alpha con aviso de retirada en 3.0: dependía de eventos declarados por el modelo (bastaba variar el texto de `action`). La sustituyen `repeated_failure`, que devuelve `verify`, y `ZNVE_MAX_REPEATED_FAILURES`. **Migración:** el servidor MCP y el motor rechazan la operación con `BAD_ARGUMENT`.
+- **Mutación** (`mutate`, de la Beta, y `mutate_auto`, de la Alpha). En los únicos casos registrados no cambió ninguna decisión del gate: el check de interfaz y el holdout ya lo habían rechazado, y lo que la motivó (canal, código de salida, serialización) lo detecta el check de interfaz. Ocupaba del 65 % al 95 % del tiempo de verificación, ejecutaba los checks hasta `(muestra+1) × checks` veces y copiaba el proyecto entero, claves y credenciales incluidas, a `.znve/mutants/`. Se retiran las dos operaciones, el campo `mutants` de la spec, `ZNVE_MIN_MUTATION_SCORE` (también `min_mutation_score` en la CLI), las razones `mutants_not_killed`, `engine_mutation_missing` y `weak_tests`, los campos de gate `mutants`, `engine_mutation` y `criteria[].discriminating`, los tipos de evidencia `mutation` y `mutation_auto`, y la regla correspondiente de la skill. La calidad de los tests queda en el check de interfaz, el holdout, la guardia de tests y `requirements_status`. **Migración:** quita `mutants` de las specs y reaprueba su hash (una spec con `mutants` se rechaza con `BAD_ARGUMENT`); quita `ZNVE_MIN_MUTATION_SCORE` de la configuración del MCP (se ignora); no pases al gate evidencia de mutación antigua (se rechaza); borra `.znve/mutants/` si quedó de una ejecución interrumpida.
+
+### Cambiado
+- **Versión 3.0.0** en `master_spec.json` (norma y MCP), los 43 artefactos regenerados, `package.json`, protocolos, README, SPECIFICATION, GLOSSARY e `index.html`. Los documentos describen la norma vigente sin marcas de etapa («2.7», «Alpha», «Beta»); la historia queda en este archivo y en `releases/`.
+- **Notas de versión en `releases/`**: `2.6.0/README.md` (no existía), `2.7.0-beta/README.md` y `2.7.0-alpha/README.md` (antes `BETA-NOTES.md` y `ALPHA-NOTES.md` en la raíz, sin rutas locales) y `3.0.0/` con notas y validación.
+- **Suite `test/workflow30.test.mjs`** (antes `workflow-alpha.test.mjs`).
+- **Check de interfaz: contrato de salida declarado** (`stdout` en el archivo de ejemplos: `json_object`, `json` o `any`). Antes todo caso exigía un único objeto JSON en stdout y sin BOM, el contrato de la CLI de la prueba que motivó el check; una CLI de texto, CSV o listas JSON fallaba salvo que cada caso lo desactivara. Ahora el valor por defecto es `any`; `stdout_single_json` y `stdout_no_bom` por caso siguen mandando. Nueva expectativa `stdout_valid_json` (modo `json`). **Migración:** los archivos de ejemplos que daban por hecho un objeto JSON añaden `"stdout": "json_object"` (cambia su hash: actualiza `examples_sha256` y reaprueba la spec).
+- **`review_summary.possible_conflicts`**: además del canal stdout/stderr detecta códigos de salida, formatos (JSON, CSV, XML, YAML, TOML), zona horaria y codificación que contradicen un requisito; cada conflicto lleva `kind`, y la respuesta añade `conflict_heuristic`. Salvo el canal, exige una palabra de contexto común para evitar falsos positivos.
+- **Alcance del check de interfaz**: los protocolos dicen CLI; una API HTTP se cubre con el holdout hasta que exista un check propio.
+- **Repositorio sin material de pruebas**: `field-tests/`, `output/`, `course-materials/`, `rfcs/LOCAL-*` y la configuración local salen del árbol del producto. Los protocolos y el README ya no citan datos de estudios internos (están en `releases/`) ni usan el dominio de la app de prueba como ejemplo. `.gitignore` excluye `.znve/`, secretos (`.env*`, claves, credenciales) y configuración local. `SPECIFICATION.md` corrige su versión (2.7.0 Alpha, MCP 2.3.0).
+
+### Corregido
+- **`integrations/cli/config.example.json`** no era JSON válido: las rutas de Windows llevaban `\` sin escapar (el `\n` de `nodejs` se leía como salto de línea). Ahora usan `\\`.
+- **Rótulos de versión**: `GLOSSARY.md`, el aviso de estado de `index.html` y cinco protocolos decían «2.7.0 (Beta)»; ahora citan la versión vigente. `test_sync.py` añade `test_version_label_in_docs`: los documentos escritos a mano deben citar la versión vigente con la etapa del título del README, y `SPECIFICATION.md` el MCP de `master_spec.json`.
+- **Check de interfaz: `run.json` fijado** (auditoría estática 2026-12-11, hallazgo 1). Antes, un `run.json` no declarado quedaba fuera del snapshot: cambiarlo no invalidaba la evidencia, y podía lanzar un programa no declarado que contestara los ejemplos con el producto roto. Ahora `spec_validate` exige `run.json` en `required_files` o `allowed_files`; `verify` falla con `run_json_undeclared_file` si `run.json` nombra un archivo existente no declarado (salvo `outputs` de build) y con `run_json_file_outside` si nombra uno fuera del workspace; la evidencia guarda `run_json_sha256`. **Migración:** las specs con checks `interface` que no declaraban `run.json` deben añadirlo (cambia el hash y requiere nueva aprobación); los binarios que produce `build` se listan en `"outputs"` de `run.json`.
+
+## [2.7.0-alpha] — 2026-12-09 (no publicada; incluida en 3.0.0)
+
+> Verificación fuera del alcance del agente. Base: 2.7.0-beta completa. Motivación y datos en [releases/2.7.0-alpha/README.md](releases/2.7.0-alpha/README.md) (gate del operador de Pruebas3). Conserva todo lo de la Beta; ataca el patrón que Pruebas3 midió: el agente se escribe su propio examen y los defectos migran a las costuras.
+
+### Añadido
+- **Check de interfaz** (`checks[].kind: "interface"`, `runner: "interface"`, `examples`, `examples_sha256`): el motor ejecuta `run.json` (build + run) como proceso real contra ejemplos del operador fijados por hash. Expectativas: `exit`, `stdout_single_json`, `stdout_no_bom`, `stdout_json` (subconjunto), `stderr_empty`, `files_exist`. Evidencia con `interface_failures: [{case, expectation}]`, sin salida.
+- **Guardia de tests**: campos de spec `test_files` y `test_changes`; operación `freeze_tests` (digests de tests, `tests_first`); el gate bloquea con `tests_not_frozen`, `tests_changed_after_freeze` o `test_files_missing`. Variable `ZNVE_TEST_GUARD` (`auto`|`required`|`off`).
+- **Operación `mutate_auto`**: mutantes elegidos por el motor (relacionales, igualdad, lógicos, booleanos y canal `stdout`↔`stderr`) sobre el código de `allowed_files`, muestra determinista por semilla. Evidencia `kind: "mutation_auto"` con `score_permille` y `survivors`. El gate bloquea con `engine_mutation_missing` o `weak_tests` según `ZNVE_MIN_MUTATION_SCORE` (`auto` = 500‰ con impacto medio o alto).
+- **Gate**: `reasons` (todas las causas de `accepted=false`), `requirements_status` (`accepted`, `checked_by_agent`, `not_verified`, `excluded`), `test_guard`, `engine_mutation` y `report_rule`.
+- **`spec_validate`**: `review_summary` con `possible_conflicts` (requisito stdout frente a spec stderr), `channel_statements`, requisitos sin check de comportamiento y checklist del operador.
+- **`preflight`**: `interface_examples_mismatch`.
+- **`ZNVE_APPROVALS_FILE`**: aprobaciones del operador en un archivo fuera del workspace, releído en cada llamada (motor global sin reinicios).
+- **`checkpoint` / `resume`**: `context_refs` por rango de líneas con digest; `resume` informa `current` o `stale` por referencia.
+- **CLI** `integrations/cli/znve.mjs` dentro del repositorio, con `selftest` de ciclo completo (incluye check de interfaz y `freeze_tests`).
+- **Documentación**: `protocols/OPERATOR_GUIDE.md` (qué escribe el operador, hoja de revisión, plantilla de informe con estados por requisito); secciones Alpha en `VERIFICATION.md`, `SPEC_DRIVEN.md` y `MEMORY_AND_HANDOFF.md`.
+- **Tests**: `integrations/mcp-server/test/workflow-alpha.test.mjs` (13 tests, uno por mecanismo, cada uno reproduce un fallo de Pruebas3).
+
+### Cambiado
+- Servidor MCP 2.3.0; esquemas `specification`, `workflow`, `evidence` y `checkpoint` ampliados (campos opcionales).
+- Con impacto medio o alto el gate exige `mutate_auto` por defecto; con `test_files` declarados exige `freeze_tests`. `ZNVE_MIN_MUTATION_SCORE=off` y `ZNVE_TEST_GUARD=off` restauran la Beta.
+- Reglas de la skill: cuatro reglas Alpha; reglas 2.5–2.7 condensadas para respetar el presupuesto de bytes de la skill y de las instrucciones de proyecto.
+
+### Obsoleto
+- `stall_detect`: responde con `deprecated`; se elimina en 3.0. Sustituto: `repeated_failure` y `ZNVE_MAX_REPEATED_FAILURES`.
+
+### Eliminado
+- Aprobaciones dentro del workspace (`.znve-aprobaciones` del paquete Beta de Pruebas3): el CLI las ignora y lo avisa.
+
+### Migración desde la Beta
+- Las specs Beta siguen siendo válidas. Para conservar el comportamiento Beta exacto: `ZNVE_MIN_MUTATION_SCORE=off` y `ZNVE_TEST_GUARD=off`.
+- Con impacto medio o alto: ejecuta `mutate_auto` con los checks de comportamiento y pasa su `evidence.id` al gate.
+- Mueve las aprobaciones a `%APPDATA%\znve\approvals` o a `ZNVE_APPROVED_SPECS` del host.
+
+## [2.7.0-beta] — 2026-12-08 (no publicada; incluida en 3.0.0)
+
+> Verificación con dientes. Base: 2.6.0 completa. Motivación y datos en [releases/2.7.0-beta/README.md](releases/2.7.0-beta/README.md) (informes de Pruebas2). Conserva todo lo de 2.6 y solo ataca los puntos débiles medidos en Pruebas2 (A sin ZNVE, B2 con 2.6 y C con el borrador 2.7).
+
+### Añadido
+- **Operación `mutate`** (`znve_workflow`):
+  - Ejecuta un check sobre una copia desechable del workspace con un mutante declarado en la spec.
+  - Exige que el check pase sin mutar.
+  - Su evidencia (`kind: "mutation"`, `killed`) nunca cierra un criterio.
+- **Campos de spec opcionales:**
+  - `requirements` y `requirement_ids` (cobertura obligatoria de cada requisito declarado);
+  - `exclusions` (lo que se deja fuera, con motivo);
+  - `checks[].kind` (`behavioral` | `static`);
+  - `mutants`.
+- **`spec_validate`** informa `shared_checks`, `assurance`, `static_only_criteria`, `holdout`, `exclusions_for_review` y un aviso `review` para el operador.
+- **`preflight`** informa `holdout_runner_independent` y `runner_env`.
+- **`verify`:**
+  - añade `failure_signature` a la evidencia fallida;
+  - añade `repeated_failure` a la respuesta (snapshots de código distintos con la misma firma);
+  - devuelve `STALLED` con `ZNVE_MAX_REPEATED_FAILURES`.
+- **`gate`** informa:
+  - `assurance` (`per_criterion` | `aggregate`);
+  - por criterio, `assurance` (`per_criterion` | `aggregate` | `static` | `holdout`) y `discriminating`;
+  - `mutants`, `holdout` y `blocked_by` (`aggregate_checks`, `holdout_missing`, `mutants_not_killed`).
+- **Variables de host:** `ZNVE_HOLDOUT_POLICY` (`auto` | `required` | `off`), `ZNVE_REQUIRE_PER_CRITERION_CHECKS`, `ZNVE_MAX_REPEATED_FAILURES` y `ZNVE_RUNNER_ENV` (variables de toolchain que heredan los checks; sin ella, `go test` y `dotnet build` fallaban bajo el motor en Windows). Código de error `STALLED`.
+- **`checks[].timeout_ms`:** máximo 600000 ms (antes 60000), para toolchains compiladas.
+- **Protocolos:**
+  - perfil ligero;
+  - requisitos, cobertura y exclusiones;
+  - invariante de estabilidad en tres partes;
+  - invariante de plausibilidad;
+  - checks estáticos frente a comportamiento;
+  - tests antes que el código;
+  - mutantes y holdout;
+  - patrones de robustez de producto (`GREENFIELD_STARTER.md`);
+  - degradación declarada sin motor con etiqueta de cobertura por criterio.
+- **Tests:** `integrations/mcp-server/test/workflow27.test.mjs`, 9 tests, uno por punto débil.
+
+### Cambiado
+- **Único cambio de comportamiento por defecto.** Con `risk_budget.impact` medio o alto, el gate exige un criterio obligatorio con runner `holdout` fuera del workspace (`blocked_by: ["holdout_missing"]`). `ZNVE_HOLDOUT_POLICY=off` restaura 2.6. El test 2.6 de spec de alto riesgo se actualizó para comprobar ambos caminos.
+- **`gate.assurance`:** antes era una frase de límites; ahora es `per_criterion` | `aggregate`. La frase pasa a `limits`, ampliada.
+- **Generador:** el criterio de parada del contrato cuenta los puntos de la lista (`builder.py`); la lista de solidez pasa de 4 a 5 puntos, con "Promesas verificables".
+- **Versiones:** `master_spec.json` 2.7.0 y MCP 2.2.0 (`package.json`, `package-lock.json`). `master_spec.json` se reescribió con indentación uniforme de 2 espacios; el contenido es el mismo salvo los cambios listados.
+- **Presupuestos** (+1.024 B cada uno, por las cinco reglas 2.7 comunes):
+  - `claude/skills/znve/SKILL.md` y `claude/project-instructions.md`: 28.504 → 29.528 B;
+  - `antigravity/SKILL.md`: 27.480 → 28.504 B;
+  - `gemini/skills/znve/SKILL.md`: 28.760 → 29.784 B;
+  - `codex/skills/znve/SKILL.md`: 29.528 → 30.552 B.
+
+  Antes, las directivas de comando se acortaron para no duplicar las reglas.
+
+### Compatibilidad
+- Las specs y evidencias 2.6 siguen siendo válidas: todos los campos nuevos son opcionales.
+- Las herramientas legacy y los diez comandos previos no cambian.
+- Sin las variables nuevas, solo cambia el caso de impacto medio o alto sin holdout.
 
 ## [2.6.0] — 2026-10-28
 
-> Programmer-Grounded Spec Engineering (menor, SemVer §10: capacidades optativas compatibles). La spec puede registrar el razonamiento de un programador y el motor lo enlaza a evidencia. Sin comandos ni herramientas MCP nuevas; las specs 2.5.0 siguen siendo válidas.
+> Programmer-Grounded Spec Engineering (menor, SemVer §10: capacidades optativas compatibles). La spec puede registrar el razonamiento de un programador y el motor lo enlaza a evidencia. Sin comandos ni herramientas MCP nuevas; las specs 2.5.0 siguen siendo válidas. Notas: [releases/2.6.0/README.md](releases/2.6.0/README.md).
 
 ### Añadido
 - **Campos opcionales en `schemas/specification.schema.json`:** `human_intent`, `observable_outcomes` (con `criterion_ids`), `invariants` (con `check_ids`), `decision_records` (`chosen`, `alternatives_rejected`, `rationale`, `reopen_when` y `lens` opcional), `state_transitions`, `allowed_effects`, `reversibility` y `risk_budget` (`impact`, `uncertainty`, `minimum_evidence`).
@@ -120,7 +236,7 @@ Historial de cambios de Zero-Noise Vibe Engineering por versión, con notas de m
 
 ### Evidencia y límites
 
-La mejora de **eficiencia** (menos tokens por turno) **no está demostrada**: una prueba piloto A/B parcial (27 ejecuciones, muestras muy pequeñas, dos proveedores) mostró lo contrario en entrada por turno, porque las directivas son más largas. Sí indicó que aplicar una garantía por código (secretos) funciona donde la misma prosa no bastó, y detectó una laguna: la Verificación Inviolable no cubre «cambiar el código para darle la razón a un test erróneo». Los datos, el script y sus límites están en [`field-tests/2026-10-ab-pilot/`](field-tests/2026-10-ab-pilot/README.md). La v2.4.0 se evaluará ahora con proyectos reales en Claude Desktop y Antigravity.
+La mejora de **eficiencia** (menos tokens por turno) **no está demostrada**: una prueba piloto A/B parcial (27 ejecuciones, muestras muy pequeñas, dos proveedores) mostró lo contrario en entrada por turno, porque las directivas son más largas. Sí indicó que aplicar una garantía por código (secretos) funciona donde la misma prosa no bastó, y detectó una laguna: la Verificación Inviolable no cubre «cambiar el código para darle la razón a un test erróneo». Los datos, el script y sus límites están en `field-tests/2026-10-ab-pilot/` (fuera del repositorio desde 3.0.0; publicado en las etiquetas v2.4.0–v2.6.0). La v2.4.0 se evaluará ahora con proyectos reales en Claude Desktop y Antigravity.
 
 ### Cómo actualizar
 

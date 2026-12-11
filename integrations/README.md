@@ -1,6 +1,6 @@
 <!-- Archivo generado por znve-auto/builder.py desde znve-auto/master_spec.json. No lo edites a mano. -->
 
-# Integraciones de ZNVE v2.6.0
+# Integraciones de ZNVE v3.0.0
 
 Una carpeta por asistente. Las directivas, skills y guías se generan desde `znve-auto/master_spec.json`; el código (servidor MCP, cliente de OpenRouter, instaladores) y la integración de DeepSeek Harness se mantienen a mano.
 
@@ -24,7 +24,9 @@ GitHub Copilot lee [`.github/copilot-instructions.md`](../.github/copilot-instru
 ### 1. Claude (claude.ai, Claude Code y Claude Projects)
 
 - claude.ai: sube `integrations/claude/skills/znve.zip` en **Settings → Capabilities → Skills**.
-- Claude Code: copia la carpeta `integrations/claude/skills/znve/` a `~/.claude/skills/` o a `.claude/skills/` del proyecto.
+- Claude Code (plugin): `/plugin install znve --marketplace jeffryc6/znve-spec` instala la skill `znve` y un comando por cada `/znve-*`, con su descripción en el menú de `/` (también como `/znve:znve-audit`).
+- Claude Code sin plugin: copia `integrations/claude/commands/` a `~/.claude/commands/` (todos los proyectos) o a `.claude/commands/`, y `integrations/claude/skills/znve/` a `~/.claude/skills/`.
+- Motor en Claude Code: tras `npm ci && npm run build` en `integrations/mcp-server`, `claude mcp add znve -- node <ruta>/integrations/mcp-server/dist/znve-mcp-server.js`. Los comandos usan sus herramientas cuando está conectado.
 - Claude Projects: pega `integrations/claude/project-instructions.md` en **Project Instructions** o en `CLAUDE.md`.
 - Invocación: `/znve-contract`, `/znve contract` o `/znve -contract`.
 
@@ -98,6 +100,7 @@ node install-antigravity.mjs --workspace "<ruta>/tu-proyecto"
 - Claude Desktop: `claude_desktop_config.json` (**Settings → Developer → Edit Config**).
 - Cursor: `.cursor/mcp.json` en el proyecto o `~/.cursor/mcp.json` global.
 - Windsurf: `~/.codeium/windsurf/mcp_config.json`.
+- Cada comando `/znve-*` es también un prompt del servidor: los clientes que muestran prompts lo ofrecen en su menú (Claude Code: `/mcp__<servidor>__audit`, `/mcp__<servidor>__verify`…) con la directiva completa del comando.
 
 ### 10. ChatGPT y Codex (app, CLI y extensión del IDE)
 

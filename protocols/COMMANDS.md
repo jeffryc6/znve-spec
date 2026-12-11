@@ -1,4 +1,4 @@
-# Manual de comandos y herramientas ZNVE v2.6.0
+# Manual de comandos y herramientas ZNVE v3.0.0
 
 <!-- Archivo generado por znve-auto/builder.py desde znve-auto/master_spec.json. No lo edites a mano. -->
 
@@ -50,12 +50,12 @@ Sin comando, toda respuesta técnica sigue los 4 bloques: [1] Blueprint y Contra
 
 - **Sintaxis:** `/znve-help`
 - **Cuándo se usa:** El usuario escribe `/znve-?`, `/znve-help`, `/znve help`, solo `/znve`, o pregunta cómo usar ZNVE.
-- **Restricción:** Solo lectura. No inspecciones ni generes código del proyecto; imprime el catálogo y la regla por defecto en 4 bloques. El catálogo incluye los comandos spec-driven 2.5; la regla de cuatro bloques corresponde al modo legacy.
+- **Restricción:** Solo lectura. No inspecciones ni generes código del proyecto; imprime el catálogo y la regla por defecto en 4 bloques. El catálogo incluye los comandos spec-driven; la regla de cuatro bloques corresponde al modo legacy.
 - **Entornos recomendados:** Todos los asistentes; en MCP, la herramienta `znve_help`.
 - **Salida:** el catálogo de comandos:
 
 ```text
-🛠️ CATÁLOGO DE COMANDOS ZNVE v2.6.0:
+🛠️ CATÁLOGO DE COMANDOS ZNVE v3.0.0:
 • /znve-help         : Manual operativo e índice de comandos.
 • /znve-contract     : Diseño de interfaces inmutables, DTOs y Anti-Bloat Fence.
 • /znve-execute      : Implementación atómica en TARGET_FILE con desecho de recursos.
@@ -88,7 +88,7 @@ Toda respuesta técnica se estructura en 4 bloques:
 
 - **Sintaxis:** `/znve-contract [--platform=desktop|web|mobile|hybrid] [--delta]`
 - **Cuándo se usa:** Antes de programar cualquier funcionalidad, endpoint, pantalla o módulo.
-- **Restricción:** No escribas lógica de negocio; define solo las fronteras estructurales. En In-Flight, los contratos existentes no se alteran: se extienden.
+- **Restricción:** No escribas lógica de negocio; define solo las fronteras estructurales. En In-Flight, los contratos existentes no se alteran: se extienden. Lo verificable es invariant con check_ids; lo demás va en NO VINCULANTE y en exclusions; sin estados de aprobación.
 - **Entornos recomendados:** Claude, OpenRouter, DeepSeek V3, Ollama (`qwen2.5-coder`).
 - **Formato de entrega:**
   1. `CONTRATO DE ENTRADA Y SALIDA` — DTOs tipados con validación estricta de límites.
@@ -108,7 +108,8 @@ Toda respuesta técnica se estructura en 4 bloques:
   2. **Defensas de frontera:** errores explicitados, sin `any` ni `catch` genéricos.
   3. **Cero dependencias parásitas:** solo el SDK nativo, el runtime aprobado o una excepción justificada en la Anti-Bloat Fence.
   4. **Filtro de diferimiento:** ideas secundarias movidas a `contracts/CONTRACT_BACKLOG.md`.
-- **Criterio de parada:** al cumplirse los 4 puntos, emite "Contrato v1 sólido y cerrado. Listo para /znve-execute." y detén la generación.
+  5. **Promesas verificables:** cada promesa (función pública, prohibición, preservación de datos, formato) tiene un check y entra en la spec como `invariant`; lo no verificable va en `NO VINCULANTE` y en `exclusions`; las ediciones llevan invariante de estabilidad en tres partes.
+- **Criterio de parada:** al cumplirse los 5 puntos, emite "Contrato v1 sólido y cerrado. Listo para /znve-execute." y detén la generación.
 - **Modo `--delta` (In-Flight):**
   1. Audita las discrepancias entre `contracts/` y `src/`.
   2. Clasifica los cambios en **Cubo A** (requerido ya, etapa activa) y **Cubo B** (diferido a `contracts/CONTRACT_BACKLOG.md`).
@@ -123,7 +124,7 @@ Toda respuesta técnica se estructura en 4 bloques:
 
 - **Sintaxis:** `/znve-execute --target=<ruta/archivo>`
 - **Cuándo se usa:** Tras la aprobación de un contrato de `/znve-contract`. Lee el contrato aprobado desde `contracts/` por su ruta; no lo reconstruyas del historial. Si no hay contrato aprobado, pídelo antes de escribir código.
-- **Restricción:** Cero dependencias nuevas, cero `catch` vacíos, cero campos o parámetros fuera del contrato. Solo se modifica el `TARGET_FILE`. Con --spec=<ruta>, usa el flujo 2.5: allowed_files es la lista explícita de cambios, claim y expected_hash son obligatorios; el modo sin --spec conserva TARGET_FILE único. La evidencia anterior queda inválida si cambian sus archivos.
+- **Restricción:** Cero dependencias nuevas, cero `catch` vacíos, cero campos o parámetros fuera del contrato. Solo se modifica el `TARGET_FILE`. Con --spec=<ruta>, usa el flujo spec: allowed_files es la lista explícita de cambios, claim y expected_hash son obligatorios; el modo sin --spec conserva TARGET_FILE único. La evidencia anterior queda inválida si cambian sus archivos. Tests de cada criterio antes del código; con repeated_failure.count >= 2 busca el fix previo en git.
 - **Entornos recomendados:** Cursor Composer, Copilot Edits, Windsurf, Claude Code, Ollama.
 - **Formato de entrega:**
   1. `TARGET_FILE` — ruta exacta del archivo objetivo.
@@ -261,7 +262,7 @@ Toda respuesta técnica se estructura en 4 bloques:
 
 - **Sintaxis:** `/znve-spec --spec=<ruta>`
 - **Cuándo se usa:** Diseña comportamiento, interfaces, límites, efectos, supuestos y criterios de aceptación.
-- **Restricción:** No implementes todavía. Usa schemas/specification.schema.json, fija IDs y revisión. Diferencia observación de inferencia y evidencia de aprobación. spec_validate solo demuestra estructura. El humano/host aprueba el hash antes de verify, claim o apply.
+- **Restricción:** No implementes todavía. Usa schemas/specification.schema.json, fija IDs y revisión. Diferencia observación de inferencia y evidencia de aprobación. spec_validate solo demuestra estructura. El humano/host aprueba el hash antes de verify, claim o apply. JSON siempre; cada requisito con criterio, invariante o exclusión con motivo; un check por criterio (kind: static si solo lee texto); invariantes de estabilidad y plausibilidad; sin estados de aprobación.
 - **Entornos recomendados:** Clientes de skills y el único MCP compartido.
 - **Formato de entrega:**
   1. `SPEC Y CRITERIOS` — Diseña comportamiento, interfaces, límites, efectos, supuestos y criterios de aceptación.
@@ -275,7 +276,7 @@ znve spec --spec=specs/feature.json
 
 - **Sintaxis:** `/znve-verify --spec=<ruta>`
 - **Cuándo se usa:** Ejecuta checks autorizados y evalúa criterios con gate.
-- **Restricción:** Usa preflight, verify y gate de znve_workflow. No inventes ejecuciones. passed con exit code cero no prueba completitud de la spec. Evidencia stale, fallida, omitida o ausente no cierra criterios. Output de procesos no entra al contexto; solo digest y estado.
+- **Restricción:** Usa preflight, verify y gate de znve_workflow. No inventes ejecuciones. passed con exit code cero no prueba completitud de la spec. Evidencia stale, fallida, omitida o ausente no cierra criterios. Output de procesos no entra al contexto; solo digest y estado. Informa accepted, assurance por criterio y blocked_by; STALLED detiene; no leas el holdout; sin motor: GATE: NO EJECUTADO — motor ausente.
 - **Entornos recomendados:** Clientes de skills y el único MCP compartido.
 - **Formato de entrega:**
   1. `EVIDENCIA Y GATE` — Ejecuta checks autorizados y evalúa criterios con gate.
@@ -377,13 +378,13 @@ El servidor `integrations/mcp-server/znve-mcp-server.ts` expone estas herramient
 ### 7. `znve_workflow`
 
 - **Fase:** Spec-driven
-- **Qué hace:** Motor común 2.5: spec_validate, preflight, verify, gate, checkpoint, resume, claim, apply y stall_detect.
+- **Qué hace:** Motor común ZNVE 3: spec_validate, preflight, verify, freeze_tests, gate, checkpoint, resume, claim y apply.
 - **Parámetros:**
   - `operation` (enum, obligatorio): Operación del flujo; esquemas en schemas/workflow.schema.json.
   - `payload` (object, obligatorio): Objeto estricto de la operación seleccionada.
-- **Comportamiento:** Validación estructural no es aprobación. verify/apply/claim requieren hash de spec autorizado por el host; verify usa runners absolutos autorizados, sin shell ni salida cruda. gate exige evidencia vigente. Lock cooperativo entre procesos; no es sandbox. Límites en protocols/VERIFICATION.md.
+- **Comportamiento:** Validación estructural no es aprobación; spec_validate devuelve review_summary para el operador. verify/freeze_tests/apply/claim requieren hash de spec autorizado por el host; runners absolutos, sin shell ni salida cruda. Los checks interface ejecutan run.json como proceso real contra ejemplos fijados por hash. gate exige evidencia vigente, holdout con impacto medio/alto y tests sin cambios no vinculados; informa reasons, requirements_status, assurance y blocked_by. Lock cooperativo; no es sandbox. Límites en protocols/VERIFICATION.md.
 
-### Contrato de respuesta (servidor MCP compartido 2.1.0)
+### Contrato de respuesta (servidor MCP compartido 3.0.0)
 
 El único motor es el servidor MCP compartido. Las seis herramientas legacy conservan su contrato; znve_workflow añade operaciones de especificación, evidencia y continuidad. La antigua implementación Python se retira con error explícito. status va primero; isError es verdadero para REJECTED y ERROR. Las rutas públicas son relativas al workspace.
 
@@ -429,7 +430,9 @@ El único motor es el servidor MCP compartido. Las seis herramientas legacy cons
 ### 1. Claude (claude.ai, Claude Code y Claude Projects)
 
 - claude.ai: sube `integrations/claude/skills/znve.zip` en **Settings → Capabilities → Skills**.
-- Claude Code: copia la carpeta `integrations/claude/skills/znve/` a `~/.claude/skills/` o a `.claude/skills/` del proyecto.
+- Claude Code (plugin): `/plugin install znve --marketplace jeffryc6/znve-spec` instala la skill `znve` y un comando por cada `/znve-*`, con su descripción en el menú de `/` (también como `/znve:znve-audit`).
+- Claude Code sin plugin: copia `integrations/claude/commands/` a `~/.claude/commands/` (todos los proyectos) o a `.claude/commands/`, y `integrations/claude/skills/znve/` a `~/.claude/skills/`.
+- Motor en Claude Code: tras `npm ci && npm run build` en `integrations/mcp-server`, `claude mcp add znve -- node <ruta>/integrations/mcp-server/dist/znve-mcp-server.js`. Los comandos usan sus herramientas cuando está conectado.
 - Claude Projects: pega `integrations/claude/project-instructions.md` en **Project Instructions** o en `CLAUDE.md`.
 - Invocación: `/znve-contract`, `/znve contract` o `/znve -contract`.
 
@@ -503,6 +506,7 @@ node install-antigravity.mjs --workspace "<ruta>/tu-proyecto"
 - Claude Desktop: `claude_desktop_config.json` (**Settings → Developer → Edit Config**).
 - Cursor: `.cursor/mcp.json` en el proyecto o `~/.cursor/mcp.json` global.
 - Windsurf: `~/.codeium/windsurf/mcp_config.json`.
+- Cada comando `/znve-*` es también un prompt del servidor: los clientes que muestran prompts lo ofrecen en su menú (Claude Code: `/mcp__<servidor>__audit`, `/mcp__<servidor>__verify`…) con la directiva completa del comando.
 
 ### 10. ChatGPT y Codex (app, CLI y extensión del IDE)
 

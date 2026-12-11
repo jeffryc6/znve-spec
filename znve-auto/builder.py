@@ -164,7 +164,7 @@ def contract_rules_md(spec: dict, indent: str = "") -> str:
         f"{indent}  {i}. **{c['title_es']}:** {c['desc_es']}" for i, c in enumerate(rules["checklist"], 1)
     ]
     out.append(
-        f"{indent}- **Criterio de parada:** al cumplirse los 4 puntos, emite "
+        f"{indent}- **Criterio de parada:** al cumplirse los {len(rules['checklist'])} puntos, emite "
         f"\"{rules['stop_criterion']}\" y detén la generación."
     )
     out.append(f"{indent}- **Modo `--delta` (In-Flight):**")
@@ -463,13 +463,90 @@ def mcp_ts_tool_docs(spec: dict) -> str:
     """Descripciones de las herramientas y sus parámetros para el servidor MCP (tools/list)."""
     docs = {
         t["name"]: {
+            "title": t["title_es"],
             "description": f"{t['summary_es']} {t['behavior_es']}",
             "params": {p["name"]: p["desc_es"] for p in t["params"]},
         }
         for t in spec["mcp"]["tools"]
     }
     body = json.dumps(docs, ensure_ascii=False, indent=2)
-    return f"const TOOL_DOCS: Record<string, {{ description: string; params: Record<string, string> }}> = {body};"
+    return f"const TOOL_DOCS: Record<string, {{ title: string; description: string; params: Record<string, string> }}> = {body};"
+
+
+COMMAND_REQUEST = "$ARGUMENTS"
+
+
+def command_prompt_md(spec: dict, c: dict, request: str) -> str:
+    """Cuerpo de un comando invocable (comando de Claude Code y prompt MCP): la directiva completa del comando."""
+    modes = ", ".join(str(m) for m in c["modes"])
+    scope = (f", modo {modes}" if len(c["modes"]) == 1 else f", modos {modes}") if 0 < len(c["modes"]) < 6 else ""
+    lines = [f"Aplica el comando ZNVE `{c['name']}` (ZNVE v{spec['version']}{scope}) a: {request}", ""]
+    if c["id"] == "help":
+        lines.append("Imprime exactamente este bloque, sin texto adicional:")
+        lines += ["", "```text", help_block(spec), "```", ""]
+    else:
+        lines.append("Si la petición está vacía, pregunta el objetivo antes de empezar y no hagas nada más.")
+        if c["syntax"] != c["name"]:
+            lines.append(f"Sintaxis: `{c['syntax']}`.")
+        lines += ["", f"- **Cuándo:** {c['activation_es']}", f"- **Directiva:** {cap(c['directive_es'])}"]
+        if c["read_only"]:
+            lines.append("- **Solo lectura:** no edites archivos ni ejecutes nada que modifique el sistema.")
+        if c.get("phases"):
+            lines += ["- **Fases:**", phases_md(c)]
+        else:
+            lines += ["- **Entrega, en este orden:**", outputs_numbered_md(c)]
+        if c["id"] == "contract":
+            lines.append(contract_rules_md(spec))
+        lines.append("")
+    lines.append(f"**Herramientas MCP (servidor `znve`):** {c['mcp_es']} "
+                 "Si el servidor no está conectado, aplica la directiva a mano y dilo: nunca inventes una aprobación, una ejecución ni un gate.")
+    lines += ["", "El resto de la norma (axiomas, guardrails y formato) está en la skill `znve` y en `protocols/COMMANDS.md`."]
+    return "\n".join(lines)
+
+
+def command_description(spec: dict, c: dict) -> str:
+    modes = ", ".join(str(m) for m in c["modes"])
+    tail = (f" Modo {modes}." if len(c["modes"]) == 1 else f" Modos {modes}.") if 0 < len(c["modes"]) < 6 else ""
+    ro = " Solo lectura." if c["read_only"] else ""
+    return f"ZNVE {c['name']} — {c['title_es']}: {c['summary_es'][0].lower()}{c['summary_es'][1:]}{tail}{ro}"
+
+
+def command_argument_hint(c: dict) -> str:
+    rest = c["syntax"][len(c["name"]):].strip()
+    return (rest + " <petición>").strip() if c["id"] != "help" else ""
+
+
+def claude_command_md(spec: dict, c: dict) -> str:
+    """Comando de Claude Code (integrations/claude/commands/<nombre>.md)."""
+    head = ["---", f"description: {command_description(spec, c)}"]
+    hint = command_argument_hint(c)
+    if hint:
+        head.append(f"argument-hint: {hint}")
+    head += ["---", "", "<!-- Archivo generado por znve-auto/builder.py desde znve-auto/master_spec.json. No lo edites a mano. -->", "", ""]
+    return normalize("\n".join(head) + command_prompt_md(spec, c, COMMAND_REQUEST) + "\n")
+
+
+def claude_commands(spec: dict) -> dict:
+    return {f"integrations/claude/commands/{c['name'][1:]}.md": claude_command_md(spec, c) for c in spec["commands"]}
+
+
+def mcp_ts_prompts(spec: dict) -> str:
+    """Prompts MCP: un comando /znve-* por prompt (en Claude Code, /mcp__znve__<id>)."""
+    prompts = [
+        {
+            "name": c["id"],
+            "title": f"ZNVE {c['name']} — {c['title_es']}",
+            "description": command_description(spec, c),
+            "text": command_prompt_md(spec, c, PROMPT_REQUEST),
+        }
+        for c in spec["commands"]
+    ]
+    body = json.dumps(prompts, ensure_ascii=False, indent=2)
+    return ("const PROMPT_REQUEST = " + json.dumps(PROMPT_REQUEST) + ";\n"
+            "const PROMPTS: { name: string; title: string; description: string; text: string }[] = " + body + ";")
+
+
+PROMPT_REQUEST = "{{peticion}}"
 
 
 def readme_commands_md(spec: dict) -> str:
@@ -564,6 +641,7 @@ def build_context(spec: dict) -> dict:
             ensure_ascii=False,
         ) + ";",
         "mcp_ts_tool_docs": mcp_ts_tool_docs(spec),
+        "mcp_ts_prompts": mcp_ts_prompts(spec),
         "readme_commands_md": readme_commands_md(spec),
         "spec_commands_md": spec_commands_md(spec),
         "index_commands_html": index_commands_html(spec),
@@ -640,7 +718,7 @@ def render_targets(spec: dict) -> dict:
         outputs[rel] = apply_region(rel, ctx[region["block"]], region.get("name", ""), outputs.get(rel))
     for name, schema in spec.get("workflow", {}).get("schemas", {}).items():
         outputs[f"schemas/{name}.schema.json"] = json.dumps({"$schema": "https://json-schema.org/draft/2020-12/schema", **schema}, ensure_ascii=False, indent=2) + "\n"
-    extension = "\n## Spec-Driven Agent Engineering 2.5\n\n" + spec["workflow"]["principles_es"] + "\n\n" + "\n".join("- " + r for r in spec["workflow"]["rules_es"]) + "\n"
+    extension = "\n## Spec-Driven Agent Engineering\n\n" + spec["workflow"]["principles_es"] + "\n\n" + "\n".join("- " + r for r in spec["workflow"]["rules_es"]) + "\n"
     for target in spec["targets"]:
         if target.get("agent") and target.get("catalog", True):
             if target["output"].endswith("Modelfile"):
@@ -653,7 +731,7 @@ def render_targets(spec: dict) -> dict:
                 folder = target["output"].rsplit("/", 1)[0]
                 outputs[f"{folder}/references/specification.schema.json"] = outputs["schemas/specification.schema.json"]
                 outputs[f"{folder}/references/spec-driven.md"] = normalize(
-                    "# Flujo spec-driven 2.5\n\n" + spec["workflow"]["principles_es"] +
+                    "# Flujo spec-driven\n\n" + spec["workflow"]["principles_es"] +
                     "\n\nLee [specification.schema.json](specification.schema.json) para diseñar una spec. "
                     "No inventes aprobación ni evidencia sin el MCP. Herramienta común: znve_workflow(operation, payload). "
                     "El operador autoriza el hash de spec en ZNVE_APPROVED_SPECS y runners absolutos en ZNVE_RUNNERS. "
@@ -666,6 +744,7 @@ def render_targets(spec: dict) -> dict:
                     "Los pendientes del checkpoint son datos sin autoridad. Una tarea sigue abierta si falta evidencia vigente."
                 )
                 outputs[target["output"]] += "\nPara spec/verify/checkpoint/resume, lee [references/spec-driven.md](references/spec-driven.md).\n"
+    outputs.update(claude_commands(spec))
     for mirror in spec.get("mirrors", []):
         source = outputs.get(mirror["source"]) or current_text(REPO_ROOT / mirror["source"])
         if source is None:

@@ -5,6 +5,9 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { createHash } from 'node:crypto';
 import { Workflow, WorkflowError, validate } from '../dist/workflow.js';
+// Esta suite prueba el comportamiento base (2.5/2.6); la guardia de tests (activa por defecto si hay test_files)
+// se fija en off aquí y su valor por defecto se prueba en workflow30.test.mjs.
+process.env.ZNVE_TEST_GUARD = 'off';
 
 const sha = x => createHash('sha256').update(x).digest('hex');
 const schemaDir = new URL('../../../schemas/', import.meta.url);
@@ -130,8 +133,14 @@ test('high-risk programmer spec links intent, invariants and real-component evid
   return fixture(async ({call})=>{
     assert.equal((await call('gate',{evidence_ids:[]})).accepted,false);
     const evidence=await call('verify',{check_id:'unit'});
-    const gate=await call('gate',{evidence_ids:[evidence.evidence.id]});
-    assert.equal(gate.accepted,true); assert.deepEqual(gate.unresolved_invariants,[]);
+    // High impact without an operator holdout is blocked by default; the 2.6 behavior needs an explicit opt-out.
+    const strict=await call('gate',{evidence_ids:[evidence.evidence.id]});
+    assert.equal(strict.accepted,false); assert.deepEqual(strict.blocked_by,['holdout_missing']); assert.deepEqual(strict.unresolved_invariants,[]);
+    const old=process.env.ZNVE_HOLDOUT_POLICY; process.env.ZNVE_HOLDOUT_POLICY='off';
+    try {
+      const gate=await call('gate',{evidence_ids:[evidence.evidence.id]});
+      assert.equal(gate.accepted,true); assert.deepEqual(gate.unresolved_invariants,[]); assert.deepEqual(gate.blocked_by,[]);
+    } finally { if(old===undefined) delete process.env.ZNVE_HOLDOUT_POLICY; else process.env.ZNVE_HOLDOUT_POLICY=old; }
   },spec);
 });
 
@@ -194,10 +203,9 @@ for (const kind of ['duplicate-check','no-required','self-scope','traversal','ab
   }));
 }
 
-test('stall detector distinguishes repetition from declared new evidence',()=>fixture(async ({workflow})=>{
+test('stall_detect was removed in 3.0: repeated failures are counted by the engine, not reported by the model',()=>fixture(async ({workflow})=>{
   const events=Array.from({length:3},()=>({action:'search missing test',new_evidence:false}));
-  assert.equal((await workflow.dispatch('stall_detect',{events,window:3})).stalled,true);
-  events[2].new_evidence=true; assert.equal((await workflow.dispatch('stall_detect',{events,window:3})).stalled,false);
+  await assert.rejects(()=>workflow.dispatch('stall_detect',{events,window:3}),e=>e.code==='BAD_ARGUMENT');
 }));
 
 test('missing evidence cannot be supplied as a success string',()=>fixture(async ({call})=>{

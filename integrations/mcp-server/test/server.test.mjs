@@ -182,7 +182,7 @@ describe("contrato", () => {
 // P1: contención de rutas y validación de argumentos
 // ---------------------------------------------------------------------------
 
-describe("workflow 2.5 por MCP real", () => {
+describe("workflow spec-driven por MCP real", () => {
   test("flujo real de aprobación, proceso, evidencia, recuperación y apply", async () => {
     const workflow = async (operation,payload={}) => {
       const result=await call("znve_workflow",{operation,payload:{spec_path:"workflow-spec.json",...payload}});
@@ -209,10 +209,9 @@ describe("workflow 2.5 por MCP real", () => {
     assert.equal(result.isError, true);
     assert.equal(json(result).code, "BAD_ARGUMENT");
   });
-  test("el detector de repetición responde sin ejecutar ni escribir código", async () => {
+  test("stall_detect se retiró en 3.0 y el servidor la rechaza", async () => {
     const result = await call("znve_workflow", {operation:"stall_detect", payload:{window:2,events:[{action:"missing",new_evidence:false},{action:"missing",new_evidence:false}]}});
-    assert.equal(result.isError,false);
-    assert.equal(json(result).stalled,true);
+    assert.equal(result.isError,true);
   });
   test("la spec no puede leerse de secretos o fuera del workspace", async () => {
     for (const [file,code] of [[".env","SECRET_DENIED"],["../outside/secret.txt","OUTSIDE_WORKSPACE"]]) {
@@ -704,6 +703,46 @@ describe("servidor 2.0.0", () => {
       assert.ok(["SUCCESS", "APPROVED", "REJECTED", "ERROR"].includes(result.status), name);
       assert.equal(res.isError, result.status === "REJECTED" || result.status === "ERROR", name);
     }
+  });
+});
+
+describe("comandos y títulos por MCP", () => {
+  test("cada herramienta tiene un título legible tomado de la especificación", async () => {
+    const { result } = await server.request("tools/list", {});
+    assert.deepEqual(result.tools.map((t) => t.title), SPEC.mcp.tools.map((t) => t.title_es));
+  });
+
+  test("cada comando /znve-* es un prompt MCP, en el orden de la especificación", async () => {
+    const { result } = await server.request("prompts/list", {});
+    assert.deepEqual(result.prompts.map((p) => p.name), SPEC.commands.map((c) => c.id));
+    for (const prompt of result.prompts) {
+      const command = SPEC.commands.find((c) => c.id === prompt.name);
+      assert.ok(prompt.title.includes(command.name), prompt.name);
+      assert.ok(prompt.description.includes(command.title_es), prompt.name);
+      assert.deepEqual(prompt.arguments.map((a) => [a.name, Boolean(a.required)]), [["peticion", false]], prompt.name);
+    }
+  });
+
+  test("prompts/get devuelve la directiva del comando con la petición del usuario", async () => {
+    const { result } = await server.request("prompts/get", { name: "audit", arguments: { peticion: "--target=src/workers Revisa los sockets" } });
+    const text = result.messages[0].content.text;
+    assert.equal(result.messages[0].role, "user");
+    assert.match(text, /^Aplica el comando ZNVE `\/znve-audit` \(ZNVE v\d+\.\d+\.\d+, modo 6\) a: --target=src\/workers Revisa los sockets/);
+    assert.ok(text.includes("HOJA DE REMEDIACIÓN"));
+    assert.ok(text.includes("znve_audit_resources"));
+    assert.ok(!text.includes("{{"), "no quedan marcadores sin sustituir");
+  });
+
+  test("sin petición, el prompt pide el objetivo en lugar de inventarlo", async () => {
+    const { result } = await server.request("prompts/get", { name: "verify", arguments: {} });
+    const text = result.messages[0].content.text;
+    assert.ok(text.includes("a: (sin petición)"));
+    assert.ok(text.includes("pregunta el objetivo"));
+  });
+
+  test("un prompt desconocido es un error de protocolo", async () => {
+    const msg = await server.request("prompts/get", { name: "no-existe", arguments: {} });
+    assert.ok(msg.error, "debe responder error");
   });
 });
 

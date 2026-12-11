@@ -107,6 +107,42 @@
           "minItems": 0,
           "maxItems": 128,
           "uniqueItems": true
+        },
+        "context_refs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              "start_line": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "end_line": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "file",
+              "start_line",
+              "end_line"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 64
         }
       },
       "required": [
@@ -215,40 +251,17 @@
       ],
       "additionalProperties": false
     },
-    "stall_detect": {
+    "freeze_tests": {
       "type": "object",
       "properties": {
-        "window": {
-          "type": "integer",
-          "minimum": 2,
-          "maximum": 20
-        },
-        "events": {
-          "type": "array",
-          "maxItems": 100,
-          "items": {
-            "type": "object",
-            "properties": {
-              "action": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 4096
-              },
-              "new_evidence": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "action",
-              "new_evidence"
-            ],
-            "additionalProperties": false
-          }
+        "spec_path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
         }
       },
       "required": [
-        "window",
-        "events"
+        "spec_path"
       ],
       "additionalProperties": false
     }

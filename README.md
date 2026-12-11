@@ -1,30 +1,36 @@
-# Zero-Noise Vibe Engineering — ZNVE v2.6.0
+# Zero-Noise Vibe Engineering — ZNVE v3.0.0
 
-**Programmer-Grounded Spec Engineering.** Gobernanza para reducir deriva agéntica mediante especificaciones, alcance explícito y evidencia vigente proporcional al riesgo. Compatible con las specs de 2.5.0 y los comandos de 2.4.2; sin prometer determinismo del modelo ni eliminar todo el drift.
+**Spec-Driven Agent Engineering con verificación fuera del alcance del agente.** Gobernanza para reducir deriva agéntica mediante especificaciones, alcance explícito y evidencia vigente proporcional al riesgo. Compatible con los comandos de 2.4.2 y con las specs 2.5–2.7 que no declaran `mutants`; sin prometer determinismo del modelo ni eliminar todo el drift.
 
-## Qué añade 2.6
+## Qué hace ZNVE 3.0
 
-La spec puede registrar el razonamiento de un programador y enlazarlo a evidencia. Todos los campos son opcionales: una spec 2.5.0 sigue siendo válida.
+La IA propone; el operador (persona o host) aprueba el hash de la spec y escribe lo que el agente no debe elegir; el motor ejecuta los checks y calcula el gate. Cada control responde a un fallo medido:
 
-- Intención humana, resultados observables (enlazados a criterios obligatorios), invariantes (enlazados a checks), transiciones de estado, efectos permitidos y reversibilidad.
-- Decisiones con alternativa elegida, alternativas descartadas, razón, condición de reapertura y lente técnica opcional (fundamentos, lenguaje, sistemas, datos, seguridad, producto, plataforma, escala, restricción).
-- `risk_budget` (impacto, incertidumbre, evidencia mínima) y `evidence_kind` por check: `local`, `component_real` o `production_like`.
-- Con impacto alto, la spec se rechaza si falta intención, resultado observable, invariante o decisión, o si la evidencia de un invariante es inferior a la mínima. Con incertidumbre alta exige un supuesto material.
-- `gate` no acepta mientras un invariante no tenga evidencia vigente y devuelve `unresolved_invariants`.
-- Proporcionalidad: los campos se añaden solo si reducen una ambigüedad o un riesgo material; un cambio local P0 no requiere DTO, tests ni texto ceremonial.
+| Riesgo | Control |
+|---|---|
+| El agente escribe los tests que lo aprueban | Holdout del operador: runner `holdout` fuera del workspace, obligatorio con impacto medio o alto |
+| Errores por el canal equivocado, un lanzador que cambia el código de salida, tests que llaman a funciones en vez de lanzar la CLI | Check `kind: "interface"`: el motor ejecuta `run.json` (declarado en la spec, con sus `outputs` de build) como proceso real contra ejemplos del operador fijados por hash, con el contrato de salida declarado (`stdout`) |
+| Un test relajado tras verlo fallar | `test_files` + `freeze_tests`; un cambio posterior bloquea el gate salvo `test_changes` vinculado por hash y reaprobado |
+| Requisitos del usuario excluidos en silencio | `requirements` con cobertura obligatoria y `exclusions` visibles antes de aprobar |
+| La spec contradice un requisito y se aprueba sin verlo | `review_summary` con `possible_conflicts` (canal, código de salida, formato, zona horaria, codificación) |
+| Checks que solo leen texto o un único `npm test` para todo | `kind: static`, `static_only_criteria`, `assurance` por criterio y modo estricto opcional |
+| Informes que dan por cumplido lo que solo pasa los checks del agente | `gate.reasons` completa y `requirements_status` (`accepted`, `checked_by_agent`, `not_verified`, `excluded`) |
+| Bucles de parches sin progreso | `failure_signature`, `repeated_failure` y `STALLED`, calculados por el motor |
+| Memoria de tarea que se fía de código que cambió | `context_refs` con digest por rango en `checkpoint`; `resume` dice cuáles están stale |
+| Aprobaciones que el agente puede escribir | Aprobación por SHA-256 del host; la CLI ignora aprobaciones dentro del workspace |
 
-`evidence_kind` es una declaración revisada por quien aprueba el hash de la spec: el motor comprueba la coherencia de lo declarado, no que el entorno sea realmente production-like. No detecta drift de intención que no esté enlazado a un criterio.
+La spec también registra el razonamiento de un programador (intención, resultados observables, invariantes, decisiones, efectos, reversibilidad y `risk_budget`) y el gate no acepta mientras un invariante carezca de evidencia vigente.
 
-### Base 2.5
+## Qué cambia en 3.0
 
-- `spec`, `verify`, `checkpoint` y `resume`, además de los diez comandos anteriores.
-- Estados separados de origen, respaldo, ejecución y vigencia.
-- Specs aprobadas por hash del host, checks reales y gate calculado por código.
-- Claims entre agentes cooperativos y escritura optimista dentro de una allowlist.
-- Un único MCP TypeScript con siete herramientas; Python de Antigravity se retira explícitamente.
-- Copilot conserva `.github/copilot-instructions.md`. Grok sigue documentado, sin carpeta dedicada.
+3.0 es una versión mayor: retira mecanismos que no aportaban valor medido y consolida en una norma las entregas 2.7 Beta y 2.7 Alpha, que no se publicaron.
 
-No se incorporan derivadas, integrales, base vectorial ni un servicio adicional de memoria. No hay cifras de mejora conductual hasta repetir evaluaciones adecuadas.
+- **Sin mutación** (`mutate`, `mutate_auto`, `mutants`, `ZNVE_MIN_MUTATION_SCORE`). Copiaba el proyecto entero, ocupaba del 65 % al 95 % del tiempo de verificación y en ningún caso medido cambió la decisión del gate; lo que pretendía cubrir lo cubren el check de interfaz, el holdout y la guardia de tests.
+- **Sin `stall_detect`**, obsoleta desde 2.7: dependía del relato del modelo. La sustituyen `repeated_failure` y `ZNVE_MAX_REPEATED_FAILURES`.
+- **Repositorio solo con el producto**: sin transcripciones de pruebas, cursos ni borradores locales.
+- **Comandos en el menú**: plugin de Claude Code con un comando por cada `/znve-*` y un prompt MCP por comando, generados desde `master_spec.json`.
+
+Migración, evidencia y mediciones: [releases/3.0.0/README.md](releases/3.0.0/README.md) y [releases/3.0.0/VALIDATION.md](releases/3.0.0/VALIDATION.md). Guía del operador: [protocols/OPERATOR_GUIDE.md](protocols/OPERATOR_GUIDE.md).
 
 ## Inicio
 
@@ -48,6 +54,14 @@ Son alternativas de registro; no motores diferentes. Otros clientes usan el mism
 Los instaladores conservan su comportamiento de configuración; esta entrega local no los ejecuta contra tu configuración global. La autorización de nuevas operaciones se explica en [VERIFICATION.md](protocols/VERIFICATION.md). El runner no es sandbox y no debe ejecutar cargas hostiles.
 
 ## Comandos
+
+**Claude Code:** instala el plugin y escribe `/znve` para ver los 14 comandos en el menú, cada uno con su descripción:
+
+```text
+/plugin install znve --marketplace jeffryc6/znve-spec
+```
+
+Sin plugin, copia `integrations/claude/commands/` a `~/.claude/commands/` y `integrations/claude/skills/znve/` a `~/.claude/skills/`. Cada comando lleva la directiva completa, el formato de salida y las herramientas MCP que debe usar. Con el motor registrado, los mismos comandos son prompts MCP (`/mcp__znve__audit`, `/mcp__znve__verify`…) en cualquier cliente que muestre prompts.
 
 En hosts que reservan `/`, usa `znve spec`, `$znve spec` o la forma que admita su selector de skills. Son protocolos del agente, no promesas de comandos nativos de todas las aplicaciones.
 
@@ -77,9 +91,20 @@ En hosts que reservan `/`, usa `znve spec`, `$znve spec` o la forma que admita s
 - [Memoria y handoff](protocols/MEMORY_AND_HANDOFF.md): checkpoints, vigencia y concurrencia.
 - [Manual generado](protocols/COMMANDS.md): comandos, herramientas e integraciones.
 - [Workflows](protocols/workflows/README.md): hotfix, upgrade, legacy y hardening.
-- [Notas 2.5.0](releases/2.5.0/README.md): migración y alcance de entrega.
+- [Guía del operador](protocols/OPERATOR_GUIDE.md): qué escribe el operador, configuración, lectura del gate y plantilla de informe.
 
-`field-tests/`, `rfcs/` y `releases/2.4.2/` conservan historia. Sus resultados, transcripciones y versiones no se actualizan para aparentar una nueva evaluación.
+## Historial de versiones
+
+| Versión | Estado | Notas y evidencia |
+|---|---|---|
+| 3.0.0 | Actual | [Notas](releases/3.0.0/README.md) · [Validación](releases/3.0.0/VALIDATION.md) |
+| 2.7.0-alpha | No publicada; incluida en 3.0.0 | [Notas y mediciones](releases/2.7.0-alpha/README.md) |
+| 2.7.0-beta | No publicada; incluida en 3.0.0 | [Notas y mediciones](releases/2.7.0-beta/README.md) |
+| 2.6.0 | Publicada | [Notas](releases/2.6.0/README.md) |
+| 2.5.0 | Publicada | [Notas](releases/2.5.0/README.md) · [Validación](releases/2.5.0/VALIDATION.md) |
+| 2.4.2 y anteriores | Publicadas | [2.4.2](releases/2.4.2/README.md) y [CHANGELOG.md](CHANGELOG.md) |
+
+`rfcs/` y `releases/` conservan la historia de diseño y de versiones; no se reescriben para aparentar una nueva evaluación.
 
 ## Fuente única y validación
 
@@ -95,9 +120,7 @@ Después, desde `integrations/mcp-server/`, ejecuta `npm test` y `npm run check:
 
 ## English overview
 
-ZNVE 2.5 adds verifiable specifications, host-approved execution, current evidence, acceptance gates and resumable task state. All supported hosts consume one shared MCP implementation. Existing tools remain compatible; the retired Antigravity Python engine fails explicitly. Grok remains documented without a dedicated distribution. Runtime isolation depends on the host. Passing checks do not prove specification completeness or universal agent reliability.
-
-ZNVE 2.6 lets a spec record a programmer's reasoning — human intent, observable outcomes, invariants, decisions with rejected alternatives and reopen conditions, state transitions, effects, reversibility and a risk budget — and links it to evidence. All new fields are optional, so 2.5 specs remain valid. High-impact specs must link every invariant to checks of sufficient declared evidence kind, and the gate stays closed while any invariant lacks current evidence. Evidence kinds are declarations reviewed by whoever approves the spec hash, not proof of the environment.
+ZNVE 3.0 governs AI coding agents with verifiable JSON specifications, host-approved spec hashes, engine-run checks and an acceptance gate computed from current evidence. Verification is moved out of the agent's reach: operator-written holdout tests, interface checks that run the real program against operator examples, frozen test files, and a gate that lists every reason for rejection and the acceptance status of each requirement. 3.0 is a major release: it removes mutation testing (`mutate`, `mutate_auto`), which never changed a gate decision in the measured cases while taking most of the verification time, and the deprecated `stall_detect`. All supported hosts consume one shared MCP implementation; the six legacy tools keep their contracts. Runtime isolation depends on the host. Passing checks do not prove specification completeness or universal agent reliability.
 
 ## Licencias
 

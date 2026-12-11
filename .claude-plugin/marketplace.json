@@ -1,0 +1,20 @@
+{
+  "name": "znve-spec",
+  "owner": {
+    "name": "jeffryc6",
+    "url": "https://github.com/jeffryc6"
+  },
+  "metadata": {
+    "description": "Zero-Noise Vibe Engineering para Claude Code: skill y comandos /znve-*.",
+    "version": "3.0.0"
+  },
+  "plugins": [
+    {
+      "name": "znve",
+      "source": "./integrations/claude",
+      "description": "Skill znve y los comandos /znve-* de ZNVE v3.0.0.",
+      "version": "3.0.0",
+      "category": "productivity"
+    }
+  ]
+}

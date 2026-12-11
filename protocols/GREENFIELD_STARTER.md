@@ -1,8 +1,8 @@
-> Compatibilidad: este documento conserva el workflow legacy. Para nuevas tareas 2.5 usa [SPEC_DRIVEN.md](SPEC_DRIVEN.md), [VERIFICATION.md](VERIFICATION.md) y [MEMORY_AND_HANDOFF.md](MEMORY_AND_HANDOFF.md). Los resultados anteriores no demuestran conducta de modelos actuales.
+> Compatibilidad: este documento conserva el workflow legacy. Para nuevas tareas (flujo spec-driven y verificación de ZNVE 3.0) usa [SPEC_DRIVEN.md](SPEC_DRIVEN.md), [VERIFICATION.md](VERIFICATION.md) y [MEMORY_AND_HANDOFF.md](MEMORY_AND_HANDOFF.md). Los resultados anteriores no demuestran conducta de modelos actuales.
 
 # GREENFIELD STARTER: ZERO-NOISE VIBE ENGINEERING (ZNVE)
 **Plantilla de Inicio Rápido para Proyectos Nuevos (Día 0)**
-*Versión: 2.5.0 | Estándar: Spec-Driven Agentic Architecture | Modo 1 de [ZNVE_PROTOCOL.md](ZNVE_PROTOCOL.md)*
+*Versión: 3.0.0 | Estándar: Spec-Driven Agentic Architecture | Modo 1 de [ZNVE_PROTOCOL.md](ZNVE_PROTOCOL.md)*
 
 ---
 
@@ -87,8 +87,9 @@ Aprueba el contrato solo si cumple la **lista de chequeo de solidez**:
 - [ ] **Defensas de frontera:** tipos de error explícitos (enums o uniones discriminadas), sin `any` ni `catch` genéricos.
 - [ ] **Cero dependencias parásitas:** solo el SDK nativo, el runtime aprobado o una excepción justificada en la Anti-Bloat Fence.
 - [ ] **Filtro de diferimiento:** ideas secundarias movidas a `contracts/CONTRACT_BACKLOG.md`.
+- [ ] **Promesas verificables:** cada promesa (función pública, prohibición, preservación de datos, formato) tiene un check y entra en la spec como `invariant`. Lo no verificable va en `NO VINCULANTE` y en `exclusions`. Las ediciones llevan invariante de estabilidad en tres partes ([SPEC_DRIVEN.md](SPEC_DRIVEN.md)).
 
-Con los 4 puntos cumplidos, la IA debe responder *"Contrato v1 sólido y cerrado. Listo para /znve-execute."* y dejar de proponer cambios.
+Con los 5 puntos cumplidos, la IA debe responder *"Contrato v1 sólido y cerrado. Listo para /znve-execute."* y dejar de proponer cambios.
 
 ### Paso 4: Orden de Ejecución Quirúrgica
 Una vez aprobado el contrato, ordena la implementación:
@@ -105,6 +106,23 @@ RESTRICCIONES ESTRICTAS:
 ```
 
 Para añadir capacidades más adelante, usa `/znve-contract --delta` (Modo 2): la IA separa lo requerido ya (Cubo A) de lo diferido (Cubo B) antes de tocar código.
+
+### Patrones de robustez de producto
+
+Cada patrón evita un defecto frecuente en apps generadas por agentes. Inclúyelos como criterios o invariantes cuando la app persiste datos o edita entidades.
+
+| Patrón | Defecto que evita | Comprobación mínima |
+|---|---|---|
+| El fallo de guardado es visible y ningún mensaje de éxito lo pisa | Pérdida silenciosa de datos al recargar o reiniciar | Forzar `setItem`/escritura a lanzar: el error se ve y persiste en la UI |
+| Escribir lo nuevo antes de borrar lo viejo | Reinicio que borra lo guardado aunque el nuevo guardado falle | Fallo de escritura durante el reinicio: el estado anterior sigue guardado |
+| Validar la carga por forma **y** por rangos y coherencia | Datos con valores imposibles o referencias cruzadas rotas aceptados; carga sin validar | Cargar datos parseables pero imposibles: se rechazan con un código de error |
+| Confirmar las acciones destructivas | Borrado o reinicio sin confirmación | Cancelar la confirmación no cambia nada |
+| Validación de entrada propia, en el idioma de la UI | Mensajes del navegador en otro idioma; vacío, exponencial o ceros a la izquierda aceptados por coerción | Vacío, negativo, decimal, fuera de rango y exponencial rechazados por el dominio, no solo por el `<input>` |
+| Un esquema por archivo exportado | CSV que mezcla dos tablas distintas | Cada CSV tiene una sola cabecera; el JSON lleva nombres legibles |
+| Editar no regenera lo no editado | Campos derivados regenerados al corregir otro campo | Invariante de estabilidad en tres partes |
+| Controles visibles en todos los anchos soportados | Acciones ocultas en móvil | Medición real a 360, 768 y 1440 px, no un grep del CSS |
+
+Para simulaciones, añade el invariante de plausibilidad de [SPEC_DRIVEN.md](SPEC_DRIVEN.md). Si nadie especifica el realismo, el método no lo protege.
 
 ---
 

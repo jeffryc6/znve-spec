@@ -1,0 +1,14 @@
+{
+  "runners": {
+    "python": "C:\\Python313\\python.exe",
+    "go": "C:\\Program Files\\Go\\bin\\go.exe",
+    "dotnet": "C:\\Program Files\\dotnet\\dotnet.exe",
+    "node": "C:\\Program Files\\nodejs\\node.exe",
+    "holdout": "D:\\operador\\holdout\\holdout.exe"
+  },
+  "runner_env": ["LOCALAPPDATA", "USERPROFILE", "APPDATA", "ProgramFiles", "ProgramData"],
+  "holdout_policy": "auto",
+  "require_per_criterion_checks": true,
+  "max_repeated_failures": 3,
+  "test_guard": "auto"
+}

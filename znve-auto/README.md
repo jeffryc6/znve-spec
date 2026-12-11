@@ -13,7 +13,7 @@ La última suite comprueba schemas generados, retiro explícito de Python, ausen
 
 Desde `integrations/mcp-server/`, `npm test` compila y ejecuta tests reales del MCP y workflow (runner local, vigencia, gate, claims, conflictos y seguridad). `npm run check:openrouter` verifica tipos del cliente; no llama al proveedor ni acredita integración externa.
 
-La paridad de directivas no certifica obediencia del modelo. Los experimentos de `field-tests/` conservan sus datos históricos; los que importaban el motor Python necesitan adaptar su arnés antes de reevaluar 2.5. No se alteran transcripciones ni se recalculan resultados antiguos para aparentar mejoras.
+La paridad de directivas no certifica obediencia del modelo.
 
 ## Cambios de mantenimiento
 

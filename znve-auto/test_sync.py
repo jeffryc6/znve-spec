@@ -52,12 +52,13 @@ SKILL_FILES = (
 # Plugin de Codex/ChatGPT (formato portable) y marketplace del repositorio que lo publica.
 CODEX_PLUGIN = "integrations/codex/plugin.json"
 CODEX_MARKETPLACE = ".agents/plugins/marketplace.json"
+CLAUDE_PLUGIN = "integrations/claude/.claude-plugin/plugin.json"
+CLAUDE_MARKETPLACE = ".claude-plugin/marketplace.json"
 ANTIGRAVITY_DIR = REPO / "integrations" / "antigravity"
 # Grok solo admite frontmatter plano: una línea `clave: valor` por campo, sin YAML anidado.
 GROK_SKILL = "integrations/grok/skills/znve/SKILL.md"
 GROK_KEYS = {"name", "description", "license", "version", "author", "source"}
-# field-tests conserva datos archivados (directivas y transcripciones de versiones anteriores): no se actualizan.
-HAND_MAINTAINED_SKIP = {".git", "node_modules", "dist", "znve-auto", "field-tests"}
+HAND_MAINTAINED_SKIP = {".git", "node_modules", "dist", "znve-auto"}
 # Presupuestos en bytes (RFC 0002 §3, medidos; Verificación Inviolable sube de 400 a 700 B al absorber la regla anti-simulacro): un guardrail es una línea del prefijo de cada petición.
 GUARDRAIL_MAX_BYTES = {"Cerca de Contexto (Context Fence)": 700, "Verificación Inviolable": 700}
 # Regla común de fases más el perfil del asistente. La RFC proponía 900 B; la regla sola ya pesa más de 600 B.
@@ -123,6 +124,24 @@ class SpecTests(unittest.TestCase):
             found = [int(n) for groups in re.findall(pattern, (REPO / rel).read_text(encoding="utf-8")) for n in groups if n]
             self.assertTrue(found, f"{rel} ya no cita el número de guardrails")
             self.assertEqual(set(found), {total}, f"{rel} cita {sorted(set(found))} y la especificación tiene {total}")
+
+    def test_version_label_in_docs(self):
+        """Los documentos escritos a mano citan la versión vigente con la etapa del README (ninguna si es estable), y SPECIFICATION.md el MCP vigente."""
+        version = self.spec["version"]
+        label = re.compile(r"\bv?(\d+\.\d+\.\d+)(?:\s*\(?(Alpha|Beta|RC\d*)\b)?")
+        title = label.search((REPO / "README.md").read_text(encoding="utf-8").splitlines()[0])
+        self.assertTrue(title and title.group(1) == version, "el título de README.md no declara la versión vigente")
+        stage = title.group(2) or ""
+        docs = ["SPECIFICATION.md", "GLOSSARY.md", "index.html", *sorted(p.relative_to(REPO).as_posix() for p in (REPO / "protocols").rglob("*.md"))]
+        for rel in docs:
+            text = (REPO / rel).read_text(encoding="utf-8")
+            if rel in ("SPECIFICATION.md", "GLOSSARY.md", "index.html"):
+                self.assertIn(version, text, f"{rel} no cita la versión vigente {version}")
+            for number, found in label.findall(text):
+                if number == version:
+                    self.assertEqual(found, stage, f"{rel} cita {number} {found or '(estable)'} y README.md {stage or '(estable)'}")
+        mcp = set(re.findall(r"MCP (\d+\.\d+\.\d+)", (REPO / "SPECIFICATION.md").read_text(encoding="utf-8")))
+        self.assertEqual(mcp, {self.spec["mcp"]["contract"]["server_version"]}, "SPECIFICATION.md cita otra versión del servidor MCP")
 
     def test_agent_profiles_are_consistent(self):
         """Cada target con 'agent' usa un perfil existente y todo perfil se usa al menos una vez."""
@@ -358,6 +377,42 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(f"{root[2:]}/plugin.json", CODEX_PLUGIN)
         self.assertIn(f"{root[2:]}/skills/{plugin['name']}/SKILL.md", self.rendered)
 
+    def test_claude_code_plugin_and_marketplace(self):
+        """El plugin de Claude Code lleva la versión de la especificación; el marketplace apunta a la carpeta con la skill y los comandos."""
+        plugin = json.loads(self.rendered[CLAUDE_PLUGIN])
+        self.assertEqual(plugin["name"], self.spec["name"])
+        self.assertEqual(plugin["version"], self.spec["version"])
+        self.assertNotIn("(", plugin["license"], "la licencia del manifiesto debe ser una expresión SPDX")
+        market = json.loads(self.rendered[CLAUDE_MARKETPLACE])
+        self.assertRegex(market["name"], r"^[a-z0-9]+(-[a-z0-9]+)*$")
+        entry = next(p for p in market["plugins"] if p["name"] == plugin["name"])
+        self.assertEqual(entry["version"], self.spec["version"])
+        root = entry["source"]
+        self.assertTrue(root.startswith("./"), root)
+        self.assertEqual(f"{root[2:]}/.claude-plugin/plugin.json", CLAUDE_PLUGIN)
+        self.assertIn(f"{root[2:]}/skills/{plugin['name']}/SKILL.md", self.rendered)
+        for c in self.spec["commands"]:
+            self.assertIn(f"{root[2:]}/commands/{c['name'][1:]}.md", self.rendered, c["name"])
+
+    def test_claude_code_commands(self):
+        """Cada comando /znve-* tiene su comando de Claude Code: frontmatter válido, directiva, salida y herramientas MCP."""
+        files = {rel for rel in self.rendered if rel.startswith("integrations/claude/commands/")}
+        self.assertEqual(files, {f"integrations/claude/commands/{c['name'][1:]}.md" for c in self.spec["commands"]})
+        for c in self.spec["commands"]:
+            text = self.rendered[f"integrations/claude/commands/{c['name'][1:]}.md"]
+            keys = frontmatter(text)
+            self.assertLessEqual(set(keys), {"description", "argument-hint"}, c["name"])
+            self.assertTrue(keys["description"].startswith(f"ZNVE {c['name']} — "), c["name"])
+            self.assertLessEqual(len(keys["description"]), 250, f"{c['name']}: la descripción se corta en el menú")
+            self.assertIn("$ARGUMENTS", text, c["name"])
+            self.assertIn(c["mcp_es"], text, c["name"])
+            for o in c.get("outputs", []):
+                self.assertIn(o["label_es"], text, c["name"])
+            for p in c.get("phases", []):
+                self.assertIn(p["label_es"], text, c["name"])
+            self.assertIsNone(HOST_PATH.search(text), c["name"])
+            self.assertIsNone(DATE.search(text), c["name"])
+
     def test_codex_openai_yaml_is_flat(self):
         """agents/openai.yaml solo usa las secciones documentadas y comillas en cada valor de texto."""
         text = self.rendered["integrations/codex/skills/znve/agents/openai.yaml"]
@@ -396,6 +451,16 @@ class ExternalContractTests(unittest.TestCase):
         exposed = set(re.findall(r'registerTool\(\s*"(znve_\w+)"', self.server))
         documented = {t["name"] for t in self.spec["mcp"]["tools"]}
         self.assertEqual(documented, exposed)
+
+    def test_mcp_prompts_match_commands(self):
+        """El servidor MCP expone un prompt por comando, generado desde la especificación, y lo registra."""
+        block = re.search(r"const PROMPTS[^=]*= (\[.*?\]);\n", self.server, re.S)
+        self.assertTrue(block, "falta el bloque PROMPTS")
+        prompts = json.loads(block.group(1))
+        self.assertEqual([p["name"] for p in prompts], [c["id"] for c in self.spec["commands"]])
+        self.assertIn("mcp.registerPrompt(", self.server)
+        exposed = set(re.findall(r'title: TOOL_DOCS\["(znve_\w+)"\]\.title', self.server))
+        self.assertEqual(exposed, {t["name"] for t in self.spec["mcp"]["tools"]}, "toda herramienta registra su título")
 
     def test_mcp_help_sections(self):
         """protocols/COMMANDS.md conserva las secciones que filtra znve_help."""

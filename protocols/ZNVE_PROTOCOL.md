@@ -1,9 +1,9 @@
-> Compatibilidad: este documento conserva el workflow legacy. Para nuevas tareas 2.5 usa [SPEC_DRIVEN.md](SPEC_DRIVEN.md), [VERIFICATION.md](VERIFICATION.md) y [MEMORY_AND_HANDOFF.md](MEMORY_AND_HANDOFF.md). Los resultados anteriores no demuestran conducta de modelos actuales.
+> Compatibilidad: este documento conserva el workflow legacy. Para nuevas tareas (flujo spec-driven y verificación de ZNVE 3.0) usa [SPEC_DRIVEN.md](SPEC_DRIVEN.md), [VERIFICATION.md](VERIFICATION.md) y [MEMORY_AND_HANDOFF.md](MEMORY_AND_HANDOFF.md). Los resultados anteriores no demuestran conducta de modelos actuales.
 
 # ==============================================================================
 # ZERO-NOISE VIBE ENGINEERING (ZNVE) — PROTOCOLO OPERATIVO UNIVERSAL
 # Archivo: protocols/ZNVE_PROTOCOL.md
-# Versión: 2.5.0
+# Versión: 3.0.0
 # Axioma 1: "Inteligencia pesada en el diseño; huella casi nula en la ejecución."
 # Axioma 2: "La IA no inventa arquitectura; ejecuta contratos deterministas."
 # ==============================================================================
@@ -40,6 +40,7 @@ Protocolos especializados:
   - En datos: DTOs, esquemas tipados, modelos inmutables o entidades validadas.
   - En UI/Plataforma: Interfaces de eventos, contratos de estado (State Machines) o protocolos de enlace IPC.
 - El código generado debe satisfacer el contrato al 100%, sin agregar propiedades inventadas, abstracciones prematuras ni lógica especulativa.
+- **Un contrato sin check no es contrato:** cada promesa (función pública, prohibición, preservación de datos, formato) tiene un check y entra en la spec como `invariant`. Lo que no se pueda verificar va en una sección `NO VINCULANTE` y no se cita como garantía.
 - **Poda de Contexto:** el agente trabaja solo con el contrato activo y el archivo objetivo (`TARGET_FILE`).
 - **Dependencias reales, no simuladas:** un motor o dependencia que el contrato nombra no se sustituye por mock, stub o simulador fuera de tests aislados (`tests/` o `sandbox/`). Si falta en el entorno, el adaptador falla con error explícito de inicialización. «Integrado» exige un smoke test ejecutado contra el binario real (versión, símbolo o salida real); sin él, el resultado es NO INTEGRADO.
 
@@ -144,5 +145,6 @@ Lista numerada de cambios quirúrgicos. Cada tarea debe indicar:
 
 ### BLOQUE 4: PLAN DE VERIFICACIÓN ATÓMICA
 - Comandos de terminal, tests unitarios, perfiles de memoria o pruebas de ejecución para validar que el cambio funciona, no tiene fugas de recursos ni introduce regresiones.
+- Cada criterio tiene su propio comando, sin filtros que puedan coincidir con cero tests. Si la misma verificación falla dos veces tras cambiar el código, busca el fix previo en el historial antes de otro parche.
 
 Las preguntas conceptuales se responden de forma directa y breve, sin forzar los 4 bloques.

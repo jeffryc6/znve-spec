@@ -2,6 +2,30 @@
 __pycache__/
 *.py[cod]
 
-# Dependencias y compilados reproducibles (cualquier carpeta, incl. field-tests/)
+# Dependencias y compilados reproducibles (cualquier carpeta)
 node_modules/
 dist/
+
+# Estado del motor y configuración local de cada máquina
+.znve/
+.claude/settings.local.json
+
+# Secretos: nunca en el repositorio (se permiten las plantillas .example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+
+# Notas de trabajo locales
+rfcs/LOCAL-*
+
+# Material de pruebas y difusión: no forma parte del producto (desde 3.0.0)
+field-tests/
+output/
+course-materials/

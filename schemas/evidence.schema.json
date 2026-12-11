@@ -78,6 +78,49 @@
       "pattern": "^[a-f0-9]{64}$",
       "minLength": 64,
       "maxLength": 64
+    },
+    "run_json_sha256": {
+      "type": "string",
+      "pattern": "^(missing|[a-f0-9]{64})$",
+      "minLength": 7,
+      "maxLength": 64
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "check"
+      ]
+    },
+    "failure_signature": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "interface_failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "case": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "expectation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "case",
+          "expectation"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 64
     }
   },
   "required": [

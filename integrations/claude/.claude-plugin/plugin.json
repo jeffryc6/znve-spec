@@ -1,0 +1,13 @@
+{
+  "name": "znve",
+  "version": "3.0.0",
+  "description": "Zero-Noise Vibe Engineering (ZNVE v3.0.0): la skill znve y un comando /znve-* por cada comando de la norma, con su directiva y sus herramientas MCP.",
+  "author": {
+    "name": "jeffryc6",
+    "url": "https://github.com/jeffryc6"
+  },
+  "homepage": "https://github.com/jeffryc6/znve-spec",
+  "repository": "https://github.com/jeffryc6/znve-spec",
+  "license": "CC-BY-4.0 AND MIT",
+  "keywords": ["znve", "contract-first", "spec-driven", "zero-noise", "hotfix", "legacy-rescue", "audit"]
+}

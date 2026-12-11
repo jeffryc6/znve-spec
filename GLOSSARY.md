@@ -1,6 +1,6 @@
 # GLOSSARY.md: Glosario técnico de ZNVE / ZNVE Technical Glossary
 
-Términos formales de Zero-Noise Vibe Engineering (ZNVE v2.6.0) en español e inglés. La norma completa está en [SPECIFICATION.md](SPECIFICATION.md) y el catálogo de comandos en [protocols/COMMANDS.md](protocols/COMMANDS.md).
+Términos formales de Zero-Noise Vibe Engineering (ZNVE v3.0.0) en español e inglés. La norma completa está en [SPECIFICATION.md](SPECIFICATION.md) y el catálogo de comandos en [protocols/COMMANDS.md](protocols/COMMANDS.md).
 
 ---
 
@@ -137,6 +137,14 @@ Términos formales de Zero-Noise Vibe Engineering (ZNVE v2.6.0) en español e in
 * **`ZNVE_WORKSPACE`:** variable de entorno que fija la raíz del proyecto contra la que el servidor MCP resuelve las rutas.
 
 * **Skill `znve` / `znve` Skill:** paquete instalable que enseña ZNVE a Claude (claude.ai y Claude Code), a Gemini (app y Gemini CLI) y a Antigravity.
+
+* **Aceptación oculta / Holdout:** check que escribe el operador (o una sesión distinta) fuera del workspace y que el agente no puede leer. Se registra como runner `holdout`; con impacto medio o alto es obligatorio.
+
+* **Cobertura / Assurance:** cómo está verificado un criterio: `per_criterion` (check propio), `aggregate` (check compartido), `static` (solo lee fuentes o documentos) u `holdout`. No dice si el check es bueno.
+
+* **Exclusión / Exclusion:** requisito que la spec deja fuera a propósito, con motivo. Se muestra al operador antes de aprobar el hash; aprobar acepta la exclusión.
+
+* **Firma de fallo / Failure signature:** hash de la salida normalizada de un check fallido (sin números, rutas del workspace ni espacios). `repeated_failure` cuenta cuántas versiones distintas del código fallaron con la misma firma; `STALLED` corta el bucle.
 
 ---
 

@@ -1,8 +1,8 @@
-> Compatibilidad: este documento conserva el workflow legacy. Para nuevas tareas 2.5 usa [SPEC_DRIVEN.md](SPEC_DRIVEN.md), [VERIFICATION.md](VERIFICATION.md) y [MEMORY_AND_HANDOFF.md](MEMORY_AND_HANDOFF.md). Los resultados anteriores no demuestran conducta de modelos actuales.
+> Compatibilidad: este documento conserva el workflow legacy. Para nuevas tareas (flujo spec-driven y verificación de ZNVE 3.0) usa [SPEC_DRIVEN.md](SPEC_DRIVEN.md), [VERIFICATION.md](VERIFICATION.md) y [MEMORY_AND_HANDOFF.md](MEMORY_AND_HANDOFF.md). Los resultados anteriores no demuestran conducta de modelos actuales.
 
 # GUÍA MAESTRA DE PROMPTS ZNVE (ZERO-NOISE VIBE ENGINEERING)
 **Catálogo de Prompts Genéricos para Agentes de IA (Claude, Gemini, Cursor, Windsurf, Copilot, DeepSeek, Ollama, OpenRouter, Antigravity, Grok)**
-*Versión: 2.5.0 | Estándar: Spec-Driven Agentic Architecture*
+*Versión: 3.0.0 | Estándar: Spec-Driven Agentic Architecture*
 
 ---
 
@@ -65,6 +65,7 @@ REQUERIMIENTO DE EJECUCIÓN:
    [ ] Defensas de frontera (Tipos de error explicitados, sin 'any').
    [ ] Cero dependencias parásitas (Solo primitivos, SDKs autorizados o excepciones justificadas).
    [ ] Filtro de diferimiento (Ideas secundarias a contracts/CONTRACT_BACKLOG.md).
+   [ ] Promesas verificables (Cada promesa con su check como invariante de la spec; lo no verificable en NO VINCULANTE y en exclusions; invariante de estabilidad en tres partes en las ediciones).
 4. Si la lista se cumple al 100%, emite el Criterio de Parada Obligatorio: "Contrato v1 sólido y cerrado. Listo para /znve-execute." y DETÉN la generación.
 ```
 
